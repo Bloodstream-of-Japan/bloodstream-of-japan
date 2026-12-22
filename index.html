@@ -1,0 +1,66 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Bloodstream of Japan — 24H 3D Transit Visualizer</title>
+  <script src="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.js"></script>
+  <link href="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.css" rel="stylesheet" />
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <div id="map"></div>
+
+  <div class="hud" id="hud">
+    <div class="top-bar">
+      <div class="brand-title" id="brandTitle">Bloodstream of Japan — Kansai</div>
+      <div class="lang-group">
+        <button class="lang-btn" id="langJa">JP</button>
+        <button class="lang-btn active" id="langEn">EN</button>
+      </div>
+    </div>
+    <div class="subtitle" id="subTitle">24 Hours of Kansai Transit</div>
+
+    <div class="clock-row">
+      <div class="clock" id="clock">04:20:00</div>
+      <button id="hideHudBtn">Hide</button>
+    </div>
+    <div class="stats">
+      <span id="lblTrains">Trains</span>: <span id="activeCount">0</span> &nbsp;|&nbsp;
+      <span id="lblBuses">Buses</span>: <span id="busCount">0</span>
+    </div>
+
+    <div class="route-panel" id="routePanel">
+      <div class="route-header" id="routeToggle">
+        <span id="lblRoutes">Routes / Filter</span>
+        <span id="routeArrow">▾</span>
+      </div>
+      <div class="route-body">
+        <div class="bulk-btns">
+          <button id="btnAllOn">All ON</button>
+          <button id="btnAllOff">All OFF</button>
+        </div>
+        <div id="routeList"></div>
+      </div>
+    </div>
+
+    <div class="controls">
+      <button id="toggleBtn">Pause</button>
+      <select id="speedSelect">
+        <option value="60">60x</option>
+        <option value="180" selected>180x</option>
+        <option value="360">360x</option>
+        <option value="600">600x</option>
+      </select>
+      <button id="tourBtn">Auto Tour: OFF</button>
+    </div>
+
+    <input type="range" id="timeSlider" min="14400" max="97200" value="15600" />
+    <div class="cameras" id="cameraBtns"></div>
+    <div class="hint" id="hintText">Right-drag to tilt/rotate • Press H to hide UI</div>
+  </div>
+
+  <button class="hud-restore" id="showHudBtn">Show Panel (H)</button>
+  <script src="app.js"></script>
+</body>
+</html>
