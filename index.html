@@ -11,25 +11,52 @@
 <body>
   <div id="map"></div>
 
-  <div class="hud" id="hud">
-    <div class="top-bar">
-      <div class="brand-title" id="brandTitle">Bloodstream of Japan — Kansai</div>
-      <div class="lang-group">
-        <button class="lang-btn" id="langJa">JP</button>
-        <button class="lang-btn active" id="langEn">EN</button>
+  <!-- Cool Collapsible Side Menu (Dock) -->
+  <aside class="sidebar" id="sidebar">
+    <div class="sidebar-top">
+      <div class="brand-mark">
+        <span class="pulse-dot"></span>
+        <span id="brandTitle">Bloodstream of Japan</span>
+      </div>
+      <button class="collapse-btn" id="collapseSidebarBtn" title="Toggle Menu">‹</button>
+    </div>
+    <div class="subtitle" id="subTitle">24H Transit Pulse</div>
+
+    <div class="lang-row">
+      <button class="lang-btn" id="langJa">JP</button>
+      <button class="lang-btn active" id="langEn">EN</button>
+    </div>
+
+    <div class="clock-card">
+      <div class="clock" id="clock">04:20:00</div>
+      <div class="stats">
+        <span id="lblActive">Active</span>: <strong id="activeCount">0</strong>
       </div>
     </div>
-    <div class="subtitle" id="subTitle">24 Hours of Kansai Transit</div>
 
-    <div class="clock-row">
-      <div class="clock" id="clock">04:20:00</div>
-      <button id="hideHudBtn">Hide</button>
-    </div>
-    <div class="stats">
-      <span id="lblTrains">Trains</span>: <span id="activeCount">0</span> &nbsp;|&nbsp;
-      <span id="lblBuses">Buses</span>: <span id="busCount">0</span>
+    <!-- 1. Region Switcher -->
+    <div class="section-label" id="lblRegion">REGION</div>
+    <div class="region-grid" id="regionGrid">
+      <button class="region-btn" data-region="japan">🇯🇵 Japan All</button>
+      <button class="region-btn" data-region="tokyo">🗼 Tokyo</button>
+      <button class="region-btn" data-region="kansai">🏯 Kansai</button>
+      <button class="region-btn disabled" disabled title="Coming soon">Nagoya <span>SOON</span></button>
+      <button class="region-btn disabled" disabled title="Coming soon">Fukuoka <span>SOON</span></button>
+      <button class="region-btn disabled" disabled title="Coming soon">Sapporo <span>SOON</span></button>
     </div>
 
+    <!-- 2. Transport Modes Toggle -->
+    <div class="section-label" id="lblModes">TRANSPORT MODES</div>
+    <div class="mode-grid" id="modeGrid">
+      <button class="mode-chip active" data-mode="shinkansen"><span class="m-icon">🚄</span><span>Shinkansen</span></button>
+      <button class="mode-chip active" data-mode="rail"><span class="m-icon">🚆</span><span>Rail / Subway</span></button>
+      <button class="mode-chip active" data-mode="bus"><span class="m-icon">🚌</span><span>Bus</span></button>
+      <button class="mode-chip active" data-mode="air"><span class="m-icon">✈️</span><span>Air</span></button>
+      <button class="mode-chip active" data-mode="ferry"><span class="m-icon">⛴️</span><span>Ferry</span></button>
+      <button class="mode-chip active" data-mode="highway"><span class="m-icon">🛣️</span><span>Highway</span></button>
+    </div>
+
+    <!-- 3. Collapsible Route Filter -->
     <div class="route-panel" id="routePanel">
       <div class="route-header" id="routeToggle">
         <span id="lblRoutes">Routes / Filter</span>
@@ -44,6 +71,7 @@
       </div>
     </div>
 
+    <!-- Playback Controls -->
     <div class="controls">
       <button id="toggleBtn">Pause</button>
       <select id="speedSelect">
@@ -52,15 +80,24 @@
         <option value="360">360x</option>
         <option value="600">600x</option>
       </select>
-      <button id="tourBtn">Auto Tour: OFF</button>
+      <button id="tourBtn">Tour: OFF</button>
+      <button id="hideHudBtn">Hide (H)</button>
     </div>
 
     <input type="range" id="timeSlider" min="14400" max="97200" value="15600" />
     <div class="cameras" id="cameraBtns"></div>
-    <div class="hint" id="hintText">Right-drag to tilt/rotate • Press H to hide UI</div>
+    <div class="hint" id="hintText">Right-drag to tilt/rotate • Press H for clean video view</div>
+  </aside>
+
+  <!-- Minimal floating clock when HUD is hidden (9:16 SNS safe zone) -->
+  <div class="sns-clock" id="snsClock">
+    <div class="sns-brand" id="snsBrand">BLOODSTREAM OF JAPAN</div>
+    <div class="sns-time" id="snsTime">04:20:00</div>
   </div>
 
-  <button class="hud-restore" id="showHudBtn">Show Panel (H)</button>
+  <button class="hud-restore" id="showHudBtn">Show Menu (H)</button>
+  <button class="sidebar-expand" id="expandSidebarBtn">›</button>
+
   <script src="app.js"></script>
 </body>
 </html>
