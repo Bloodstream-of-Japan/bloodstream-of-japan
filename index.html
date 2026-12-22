@@ -2,102 +2,107 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Bloodstream of Japan — 24H 3D Transit Visualizer</title>
-  <script src="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.js"></script>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Bloodstream of Japan — 24H Transit Pulse</title>
   <link href="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.css" rel="stylesheet" />
-  <link rel="stylesheet" href="style.css" />
+  <script src="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.js"></script>
+  <link rel="stylesheet" href="./style.css" />
 </head>
-<body>
+<body class="sidebar-collapsed">
   <div id="map"></div>
 
-  <!-- Cool Collapsible Side Menu (Dock) -->
-  <aside class="sidebar" id="sidebar">
-    <div class="sidebar-top">
-      <div class="brand-mark">
-        <span class="pulse-dot"></span>
-        <span id="brandTitle">Bloodstream of Japan</span>
+  <!-- 左上：開閉トリガー（☰） -->
+  <button id="expandSidebarBtn" class="menu-fab" aria-label="Open menu">☰</button>
+
+  <!-- 左スライド・ドロワー -->
+  <aside id="sidebar" class="sidebar collapsed">
+    <div class="sidebar-header">
+      <div>
+        <h1 id="brandTitle">Bloodstream of Japan</h1>
+        <p id="subTitle" class="subtitle">24H Transit Pulse</p>
       </div>
-      <button class="collapse-btn" id="collapseSidebarBtn" title="Toggle Menu">‹</button>
+      <button id="collapseSidebarBtn" class="icon-btn" aria-label="Close menu">✕</button>
     </div>
-    <div class="subtitle" id="subTitle">24H Transit Pulse</div>
 
     <div class="lang-row">
-      <button class="lang-btn" id="langJa">JP</button>
-      <button class="lang-btn active" id="langEn">EN</button>
+      <button id="langEn" class="pill-btn active">EN</button>
+      <button id="langJa" class="pill-btn">JA</button>
     </div>
 
-    <div class="clock-card">
-      <div class="clock" id="clock">04:20:00</div>
-      <div class="stats">
-        <span id="lblActive">Active</span>: <strong id="activeCount">0</strong>
+    <div class="section">
+      <div id="lblRegion" class="section-label">REGION</div>
+      <div class="region-grid">
+        <button class="region-btn" data-region="tokyo">Tokyo</button>
+        <button class="region-btn" data-region="kansai">Kansai</button>
+        <button class="region-btn" data-region="japan">Japan</button>
+        <button class="region-btn" data-region="ny">NY</button>
+        <button class="region-btn" data-region="london">London</button>
       </div>
     </div>
 
-    <!-- 1. Region Switcher -->
-    <div class="section-label" id="lblRegion">REGION</div>
-    <div class="region-grid" id="regionGrid">
-      <button class="region-btn" data-region="japan">🇯🇵 Japan All</button>
-      <button class="region-btn" data-region="tokyo">🗼 Tokyo</button>
-      <button class="region-btn" data-region="kansai">🏯 Kansai</button>
-      <button class="region-btn disabled" disabled title="Coming soon">Nagoya <span>SOON</span></button>
-      <button class="region-btn disabled" disabled title="Coming soon">Fukuoka <span>SOON</span></button>
-      <button class="region-btn disabled" disabled title="Coming soon">Sapporo <span>SOON</span></button>
+    <div class="section">
+      <div id="lblModes" class="section-label">TRANSPORT MODES</div>
+      <div class="mode-grid">
+        <button class="mode-chip active" data-mode="shinkansen">🚄 Shinkansen</button>
+        <button class="mode-chip active" data-mode="rail">🚃 Rail / Subway</button>
+        <button class="mode-chip active" data-mode="bus">🚌 Bus</button>
+        <button class="mode-chip active" data-mode="air">✈️ Air</button>
+        <button class="mode-chip active" data-mode="ferry">⛴ Ferry</button>
+        <button class="mode-chip active" data-mode="highway">🛣 Highway</button>
+      </div>
     </div>
 
-    <!-- 2. Transport Modes Toggle -->
-    <div class="section-label" id="lblModes">TRANSPORT MODES</div>
-    <div class="mode-grid" id="modeGrid">
-      <button class="mode-chip active" data-mode="shinkansen"><span class="m-icon">🚄</span><span>Shinkansen</span></button>
-      <button class="mode-chip active" data-mode="rail"><span class="m-icon">🚆</span><span>Rail / Subway</span></button>
-      <button class="mode-chip active" data-mode="bus"><span class="m-icon">🚌</span><span>Bus</span></button>
-      <button class="mode-chip active" data-mode="air"><span class="m-icon">✈️</span><span>Air</span></button>
-      <button class="mode-chip active" data-mode="ferry"><span class="m-icon">⛴️</span><span>Ferry</span></button>
-      <button class="mode-chip active" data-mode="highway"><span class="m-icon">🛣️</span><span>Highway</span></button>
+    <div class="section">
+      <div class="section-label">CAMERA</div>
+      <div id="cameraBtns" class="camera-grid"></div>
     </div>
 
-    <!-- 3. Collapsible Route Filter -->
-    <div class="route-panel" id="routePanel">
-      <div class="route-header" id="routeToggle">
+    <div class="section">
+      <button id="routeToggle" class="route-toggle">
         <span id="lblRoutes">Routes / Filter</span>
         <span id="routeArrow">▾</span>
-      </div>
-      <div class="route-body">
-        <div class="bulk-btns">
-          <button id="btnAllOn">All ON</button>
-          <button id="btnAllOff">All OFF</button>
+      </button>
+      <div id="routePanel" class="route-panel">
+        <div class="route-actions">
+          <button id="btnAllOn" class="mini-btn">All ON</button>
+          <button id="btnAllOff" class="mini-btn">All OFF</button>
         </div>
-        <div id="routeList"></div>
+        <div id="routeList" class="route-list"></div>
       </div>
     </div>
 
-    <!-- Playback Controls -->
-    <div class="controls">
-      <button id="toggleBtn">Pause</button>
-      <select id="speedSelect">
-        <option value="60">60x</option>
-        <option value="180" selected>180x</option>
-        <option value="360">360x</option>
-        <option value="600">600x</option>
-      </select>
-      <button id="tourBtn">Tour: OFF</button>
-      <button id="hideHudBtn">Hide (H)</button>
+    <div class="section controls-section">
+      <div class="ctrl-row">
+        <button id="toggleBtn" class="action-btn">Pause</button>
+        <button id="tourBtn" class="action-btn">Tour: OFF</button>
+      </div>
+      <div class="ctrl-row">
+        <select id="speedSelect" class="speed-select">
+          <option value="60">60x</option>
+          <option value="180" selected>180x</option>
+          <option value="360">360x</option>
+          <option value="720">720x</option>
+        </select>
+        <button id="hideHudBtn" class="action-btn">Hide (H)</button>
+      </div>
+      <input id="timeSlider" type="range" min="14400" max="97200" step="60" value="15600" />
+      <div class="stat-row">
+        <span><span id="lblActive">Active</span>: <strong id="activeCount">0</strong></span>
+        <strong id="clock">04:20:00</strong>
+      </div>
+      <p id="hintText" class="hint">Right-drag to tilt/rotate • Press H for clean video view</p>
     </div>
-
-    <input type="range" id="timeSlider" min="14400" max="97200" value="15600" />
-    <div class="cameras" id="cameraBtns"></div>
-    <div class="hint" id="hintText">Right-drag to tilt/rotate • Press H for clean video view</div>
   </aside>
 
-  <!-- Minimal floating clock when HUD is hidden (9:16 SNS safe zone) -->
-  <div class="sns-clock" id="snsClock">
-    <div class="sns-brand" id="snsBrand">BLOODSTREAM OF JAPAN</div>
-    <div class="sns-time" id="snsTime">04:20:00</div>
+  <!-- 動画・常設ミニマル時計 -->
+  <div id="snsOverlay" class="sns-overlay">
+    <div id="snsBrand" class="sns-brand">Bloodstream of Japan</div>
+    <div id="snsTime" class="sns-time">04:20:00</div>
   </div>
 
-  <button class="hud-restore" id="showHudBtn">Show Menu (H)</button>
-  <button class="sidebar-expand" id="expandSidebarBtn">›</button>
+  <!-- 動画モード解除ボタン（Hキーでも復帰可能） -->
+  <button id="showHudBtn" class="show-hud-btn">Show Menu (H)</button>
 
-  <script src="app.js"></script>
+  <script src="./app.js"></script>
 </body>
 </html>
