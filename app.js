@@ -46,6 +46,7 @@ let tourTimer = 0;
 let speed = 180;
 let lastTime = performance.now();
 let layersReady = false;
+let realRailLoaded = false;
 let map = null;
 
 function catToMode(cat) {
@@ -221,8 +222,20 @@ function updateVisibility() {
   if (map.getLayer("bus-web-lines")) {
     map.setLayoutProperty("bus-web-lines", "visibility", modeEnabled.bus ? "visible" : "none");
   }
+  if (map.getLayer("real-shinkansen-glow")) {
+    const sVis = modeEnabled.shinkansen ? "visible" : "none";
+    map.setLayoutProperty("real-shinkansen-glow", "visibility", sVis);
+    map.setLayoutProperty("real-shinkansen-core", "visibility", sVis);
+  }
+  if (map.getLayer("real-rail-glow")) {
+    const rVis = modeEnabled.rail ? "visible" : "none";
+    map.setLayoutProperty("real-rail-glow", "visibility", rVis);
+    map.setLayoutProperty("real-rail-core", "visibility", rVis);
+  }
   LINE_DEFS.forEach(line => {
-    const vis = (modeEnabled[catToMode(line.cat)] && lineEnabled[line.id]) ? "visible" : "none";
+    const mode = catToMode(line.cat);
+    const hideBecauseReal = realRailLoaded && (mode === "rail" || mode === "shinkansen");
+    const vis = (!hideBecauseReal && modeEnabled[mode] && lineEnabled[line.id]) ? "visible" : "none";
     if (map.getLayer(`glow-${line.id}`)) map.setLayoutProperty(`glow-${line.id}`, "visibility", vis);
     if (map.getLayer(`core-${line.id}`)) map.setLayoutProperty(`core-${line.id}`, "visibility", vis);
   });
@@ -306,6 +319,92 @@ function applyLang(newLang) {
   buildFilterUI();
   buildCameraButtons();
   updateTerminalLabels();
+}
+
+async function loadRealRailGeoJSON() {
+  try {
+    const res = await fetch("./data/N02-23_RailroadSection.geojson");
+    if (!res.ok) return;
+    const geojson = await res.json();
+    if (!map || !geojson || !geojson.features) return;
+
+    map.addSource("real-rail-src", {
+      type: "geojson",
+      data: geojson
+    });
+
+    // 在来線・私鉄・地下鉄・第三セクター（国土数値情報 N02_002: 2=JR, 3=公営, 4=民営, 5=三セク）
+    const beforeId = map.getLayer("buses-glow") ? "buses-glow" : undefined;
+    map.addLayer({
+      id: "real-rail-glow",
+      type: "line",
+      source: "real-rail-src",
+      filter: ["!=", ["to-string", ["get", "N02_002"]], "1"],
+      paint: {
+        "line-color": [
+          "match", ["to-string", ["get", "N02_002"]],
+          "2", "#22c55e",
+          "3", "#a855f7",
+          "4", "#f59e0b",
+          "5", "#ec4899",
+          "#38bdf8"
+        ],
+        "line-width": 3.5,
+        "line-opacity": 0.22,
+        "line-blur": 2.5
+      }
+    }, beforeId);
+
+    map.addLayer({
+      id: "real-rail-core",
+      type: "line",
+      source: "real-rail-src",
+      filter: ["!=", ["to-string", ["get", "N02_002"]], "1"],
+      paint: {
+        "line-color": [
+          "match", ["to-string", ["get", "N02_002"]],
+          "2", "#4ade80",
+          "3", "#c084fc",
+          "4", "#fbbf24",
+          "5", "#f472b6",
+          "#7dd3fc"
+        ],
+        "line-width": 1.2,
+        "line-opacity": 0.78
+      }
+    }, beforeId);
+
+    // 新幹線（N02_002: 1）
+    map.addLayer({
+      id: "real-shinkansen-glow",
+      type: "line",
+      source: "real-rail-src",
+      filter: ["==", ["to-string", ["get", "N02_002"]], "1"],
+      paint: {
+        "line-color": "#0ea5e9",
+        "line-width": 6,
+        "line-opacity": 0.35,
+        "line-blur": 3
+      }
+    }, beforeId);
+
+    map.addLayer({
+      id: "real-shinkansen-core",
+      type: "line",
+      source: "real-rail-src",
+      filter: ["==", ["to-string", ["get", "N02_002"]], "1"],
+      paint: {
+        "line-color": "#7dd3fc",
+        "line-width": 2.0,
+        "line-opacity": 0.92
+      }
+    }, beforeId);
+
+    realRailLoaded = true;
+    updateVisibility();
+  } catch (err) {
+    console.warn("Real rail GeoJSON load skipped:", err);
+  }
 }
 
 function initLayers() {
@@ -401,6 +500,7 @@ function initLayers() {
     layout: { "icon-image": "plane-icon", "icon-size": 0.46, "icon-rotate": ["get", "bearing"], "icon-rotation-alignment": "map", "icon-allow-overlap": true, "icon-ignore-placement": true }
   });
 
+  loadRealRailGeoJSON();
   updateVisibility();
 }
 
