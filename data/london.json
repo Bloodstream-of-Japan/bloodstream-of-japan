@@ -1,0 +1,125 @@
+{
+  "titleEn": "Bloodstream of London — 24H Transit",
+  "titleJa": "ロンドン 24H 交通パルス",
+  "subtitleEn": "Tube • Elizabeth Line • Overground • Airports",
+  "subtitleJa": "地下鉄・エリザベス線・オーバーグラウンド・空港アクセス",
+  "cameras": {
+    "london":   { "labelEn": "London All", "labelJa": "ロンドン全域",       "center": [-0.12, 51.50],  "zoom": 10.4, "pitch": 50, "bearing": 0 },
+    "central":  { "labelEn": "Zone 1",     "labelJa": "中心部 (Zone 1)",    "center": [-0.125, 51.512],"zoom": 12.6, "pitch": 58, "bearing": -15 },
+    "canary":   { "labelEn": "City / DLR", "labelJa": "シティ・カナリー",   "center": [-0.04, 51.508], "zoom": 12.2, "pitch": 56, "bearing": 20 },
+    "airports": { "labelEn": "Heathrow",   "labelJa": "空港・広域",         "center": [-0.20, 51.49],  "zoom": 9.8,  "pitch": 46, "bearing": 5 }
+  },
+  "terminals": [
+    { "id": "kx",    "nameEn": "KING'S CROSS / ST PANCRAS", "nameJa": "キングス・クロス",     "lat": 51.5308, "lng": -0.1238 },
+    { "id": "wloo",  "nameEn": "WATERLOO",                  "nameJa": "ウォータールー",       "lat": 51.5032, "lng": -0.1123 },
+    { "id": "vict",  "nameEn": "VICTORIA",                  "nameJa": "ヴィクトリア",         "lat": 51.4952, "lng": -0.1439 },
+    { "id": "padd",  "nameEn": "PADDINGTON",                "nameJa": "パディントン",         "lat": 51.5154, "lng": -0.1755 },
+    { "id": "livst", "nameEn": "LIVERPOOL ST",              "nameJa": "リヴァプール・ストリート","lat": 51.5178, "lng": -0.0823 },
+    { "id": "lbr",   "nameEn": "LONDON BRIDGE",             "nameJa": "ロンドン・ブリッジ",   "lat": 51.5050, "lng": -0.0865 },
+    { "id": "cw",    "nameEn": "CANARY WHARF",              "nameJa": "カナリー・ワーフ",     "lat": 51.5054, "lng": -0.0235 },
+    { "id": "lhr",   "nameEn": "HEATHROW (LHR)",            "nameJa": "ヒースロー空港",       "lat": 51.4700, "lng": -0.4543 },
+    { "id": "lgw",   "nameEn": "GATWICK (LGW)",             "nameJa": "ガトウィック空港",     "lat": 51.1537, "lng": -0.1821 },
+    { "id": "lcy",   "nameEn": "LONDON CITY (LCY)",         "nameJa": "シティ空港",           "lat": 51.5048, "lng": 0.0495 }
+  ],
+  "airportBuses": [
+    { "id": "lhr_vict", "stations": [{ "lat": 51.4700, "lng": -0.4543 }, { "lat": 51.4920, "lng": -0.2500 }, { "lat": 51.4952, "lng": -0.1439 }], "tripSec": 2700, "rushHeadway": 600, "dayHeadway": 900, "nightService": true },
+    { "id": "lgw_vict", "stations": [{ "lat": 51.1537, "lng": -0.1821 }, { "lat": 51.3760, "lng": -0.1000 }, { "lat": 51.4952, "lng": -0.1439 }], "tripSec": 3600, "rushHeadway": 900, "dayHeadway": 1200, "nightService": true },
+    { "id": "stn_liv",  "stations": [{ "lat": 51.8860, "lng": 0.2389 },  { "lat": 51.6900, "lng": 0.0500 },  { "lat": 51.5178, "lng": -0.0823 }], "tripSec": 3300, "rushHeadway": 900, "dayHeadway": 1200, "nightService": true }
+  ],
+  "busHubs": [
+    [51.5308, -0.1238], [51.5032, -0.1123], [51.4952, -0.1439], [51.5154, -0.1755],
+    [51.5178, -0.0823], [51.5050, -0.0865], [51.5152, -0.1419], [51.5101, -0.1342],
+    [51.5138, -0.0984], [51.5165, -0.1300], [51.5226, -0.1571], [51.4945, -0.1738],
+    [51.5015, -0.1930], [51.4920, -0.2230], [51.5054, -0.0235], [51.5416, -0.0033],
+    [51.5390, -0.1426], [51.4613, -0.1156], [51.4640, -0.1703], [51.4770, -0.0090],
+    [51.5260, -0.0780], [51.5140, -0.0710]
+  ],
+  "lines": [
+    { "id": "circle", "cat": "subway", "nameEn": "Circle Line (Loop)", "nameJa": "サークル線（環状）", "color": "#ffd300", "isLoop": true, "tripSec": 3000, "rushHeadway": 360, "dayHeadway": 480,
+      "stations": [
+        { "lat": 51.5154, "lng": -0.1755 }, { "lat": 51.5226, "lng": -0.1571 }, { "lat": 51.5308, "lng": -0.1238 },
+        { "lat": 51.5178, "lng": -0.0823 }, { "lat": 51.5140, "lng": -0.0750 }, { "lat": 51.5098, "lng": -0.0766 },
+        { "lat": 51.5113, "lng": -0.0928 }, { "lat": 51.5074, "lng": -0.1223 }, { "lat": 51.4952, "lng": -0.1439 },
+        { "lat": 51.4945, "lng": -0.1738 }, { "lat": 51.5015, "lng": -0.1930 }, { "lat": 51.5090, "lng": -0.1880 }
+      ]
+    },
+    { "id": "elizabeth", "cat": "jr", "nameEn": "Elizabeth Line", "nameJa": "エリザベス線", "color": "#6950a1", "tripSec": 3600, "rushHeadway": 240, "dayHeadway": 360,
+      "stations": [
+        { "lat": 51.4700, "lng": -0.4543 }, { "lat": 51.5152, "lng": -0.3020 }, { "lat": 51.5154, "lng": -0.1755 },
+        { "lat": 51.5142, "lng": -0.1494 }, { "lat": 51.5165, "lng": -0.1300 }, { "lat": 51.5203, "lng": -0.1053 },
+        { "lat": 51.5178, "lng": -0.0823 }, { "lat": 51.5194, "lng": -0.0612 }, { "lat": 51.5054, "lng": -0.0235 },
+        { "lat": 51.5028, "lng": 0.0032 },  { "lat": 51.4910, "lng": 0.0680 }
+      ]
+    },
+    { "id": "central", "cat": "subway", "nameEn": "Central Line", "nameJa": "セントラル線", "color": "#e32017", "tripSec": 3600, "rushHeadway": 180, "dayHeadway": 300,
+      "stations": [
+        { "lat": 51.5149, "lng": -0.3017 }, { "lat": 51.5120, "lng": -0.2190 }, { "lat": 51.5090, "lng": -0.1967 },
+        { "lat": 51.5152, "lng": -0.1419 }, { "lat": 51.5174, "lng": -0.1200 }, { "lat": 51.5138, "lng": -0.0984 },
+        { "lat": 51.5178, "lng": -0.0823 }, { "lat": 51.5270, "lng": -0.0550 }, { "lat": 51.5416, "lng": -0.0033 },
+        { "lat": 51.5850, "lng": 0.0600 }
+      ]
+    },
+    { "id": "piccadilly", "cat": "subway", "nameEn": "Piccadilly Line", "nameJa": "ピカデリー線", "color": "#003688", "tripSec": 3900, "rushHeadway": 240, "dayHeadway": 360,
+      "stations": [
+        { "lat": 51.4700, "lng": -0.4543 }, { "lat": 51.4920, "lng": -0.2230 }, { "lat": 51.4945, "lng": -0.1738 },
+        { "lat": 51.5067, "lng": -0.1428 }, { "lat": 51.5101, "lng": -0.1342 }, { "lat": 51.5129, "lng": -0.1243 },
+        { "lat": 51.5308, "lng": -0.1238 }, { "lat": 51.5642, "lng": -0.1065 }, { "lat": 51.6517, "lng": -0.1494 }
+      ]
+    },
+    { "id": "jubilee", "cat": "subway", "nameEn": "Jubilee Line", "nameJa": "ジュビリー線", "color": "#a0a5a9", "tripSec": 3300, "rushHeadway": 200, "dayHeadway": 320,
+      "stations": [
+        { "lat": 51.6194, "lng": -0.3028 }, { "lat": 51.5566, "lng": -0.2795 }, { "lat": 51.5472, "lng": -0.1803 },
+        { "lat": 51.5226, "lng": -0.1571 }, { "lat": 51.5067, "lng": -0.1428 }, { "lat": 51.5010, "lng": -0.1248 },
+        { "lat": 51.5032, "lng": -0.1123 }, { "lat": 51.5050, "lng": -0.0865 }, { "lat": 51.5054, "lng": -0.0235 },
+        { "lat": 51.5005, "lng": 0.0039 },  { "lat": 51.5416, "lng": -0.0033 }
+      ]
+    },
+    { "id": "northern", "cat": "subway", "nameEn": "Northern Line", "nameJa": "ノーザン線", "color": "#e2e8f0", "tripSec": 3600, "rushHeadway": 200, "dayHeadway": 320,
+      "stations": [
+        { "lat": 51.6012, "lng": -0.1932 }, { "lat": 51.5560, "lng": -0.1780 }, { "lat": 51.5390, "lng": -0.1426 },
+        { "lat": 51.5282, "lng": -0.1337 }, { "lat": 51.5308, "lng": -0.1238 }, { "lat": 51.5133, "lng": -0.0886 },
+        { "lat": 51.5050, "lng": -0.0865 }, { "lat": 51.4945, "lng": -0.1006 }, { "lat": 51.4513, "lng": -0.1480 },
+        { "lat": 51.4022, "lng": -0.1948 }
+      ]
+    },
+    { "id": "victoria", "cat": "subway", "nameEn": "Victoria Line", "nameJa": "ヴィクトリア線", "color": "#0098d4", "tripSec": 2100, "rushHeadway": 160, "dayHeadway": 260,
+      "stations": [
+        { "lat": 51.5830, "lng": -0.0195 }, { "lat": 51.5642, "lng": -0.1065 }, { "lat": 51.5465, "lng": -0.1038 },
+        { "lat": 51.5308, "lng": -0.1238 }, { "lat": 51.5152, "lng": -0.1419 }, { "lat": 51.5067, "lng": -0.1428 },
+        { "lat": 51.4952, "lng": -0.1439 }, { "lat": 51.4856, "lng": -0.1238 }, { "lat": 51.4626, "lng": -0.1149 }
+      ]
+    },
+    { "id": "district", "cat": "subway", "nameEn": "District Line", "nameJa": "ディストリクト線", "color": "#00782a", "tripSec": 3600, "rushHeadway": 280, "dayHeadway": 400,
+      "stations": [
+        { "lat": 51.4631, "lng": -0.3013 }, { "lat": 51.4920, "lng": -0.2230 }, { "lat": 51.4920, "lng": -0.1930 },
+        { "lat": 51.4945, "lng": -0.1738 }, { "lat": 51.4952, "lng": -0.1439 }, { "lat": 51.5074, "lng": -0.1223 },
+        { "lat": 51.5098, "lng": -0.0766 }, { "lat": 51.5210, "lng": -0.0320 }, { "lat": 51.5390, "lng": 0.0810 }
+      ]
+    },
+    { "id": "dlr", "cat": "private", "nameEn": "DLR (Docklands Light Railway)", "nameJa": "DLR（ドックランズ）", "color": "#00a4a7", "tripSec": 1800, "rushHeadway": 240, "dayHeadway": 360,
+      "stations": [
+        { "lat": 51.5133, "lng": -0.0886 }, { "lat": 51.5096, "lng": -0.0422 }, { "lat": 51.5054, "lng": -0.0235 },
+        { "lat": 51.5048, "lng": 0.0495 },  { "lat": 51.4910, "lng": 0.0680 }
+      ]
+    },
+    { "id": "overground_e", "cat": "private", "nameEn": "Overground (Windrush / East)", "nameJa": "オーバーグラウンド（東）", "color": "#ee7c0e", "tripSec": 2700, "rushHeadway": 300, "dayHeadway": 420,
+      "stations": [
+        { "lat": 51.5465, "lng": -0.1038 }, { "lat": 51.5460, "lng": -0.0750 }, { "lat": 51.5260, "lng": -0.0780 },
+        { "lat": 51.5194, "lng": -0.0612 }, { "lat": 51.5010, "lng": -0.0520 }, { "lat": 51.4770, "lng": -0.0350 },
+        { "lat": 51.4640, "lng": -0.1703 }
+      ]
+    },
+    { "id": "thameslink", "cat": "jr", "nameEn": "Thameslink (North-South)", "nameJa": "テムズリンク", "color": "#ff5aa4", "tripSec": 3600, "rushHeadway": 360, "dayHeadway": 540,
+      "stations": [
+        { "lat": 51.6500, "lng": -0.2200 }, { "lat": 51.5308, "lng": -0.1238 }, { "lat": 51.5203, "lng": -0.1053 },
+        { "lat": 51.5116, "lng": -0.1034 }, { "lat": 51.5050, "lng": -0.0865 }, { "lat": 51.3755, "lng": -0.0927 },
+        { "lat": 51.1537, "lng": -0.1821 }
+      ]
+    },
+    { "id": "heathrow_exp", "cat": "jr", "nameEn": "Heathrow Express", "nameJa": "ヒースロー・エクスプレス", "color": "#38bdf8", "tripSec": 900, "rushHeadway": 900, "dayHeadway": 900,
+      "stations": [
+        { "lat": 51.5154, "lng": -0.1755 }, { "lat": 51.4700, "lng": -0.4543 }
+      ]
+    }
+  ]
+}
