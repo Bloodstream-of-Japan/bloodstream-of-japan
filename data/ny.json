@@ -1,0 +1,70 @@
+{
+  "titleEn": "Bloodstream of NY — 24H Transit",
+  "titleJa": "ニューヨーク 24H 交通パルス",
+  "subtitleEn": "24/7 Subway • Commuter Rail • Airport",
+  "subtitleJa": "24時間地下鉄・郊外鉄道・空港アクセス",
+  "cameras": {
+    "nyc":       { "labelEn": "NYC All",    "labelJa": "NY全域",          "center": [-73.96, 40.74], "zoom": 10.6, "pitch": 52, "bearing": -14 },
+    "manhattan": { "labelEn": "Manhattan",  "labelJa": "マンハッタン",    "center": [-73.98, 40.75], "zoom": 12.6, "pitch": 58, "bearing": -29 },
+    "midtown":   { "labelEn": "Midtown",    "labelJa": "ミッドタウン",    "center": [-73.985, 40.755], "zoom": 13.4, "pitch": 60, "bearing": -28 },
+    "airports":  { "labelEn": "JFK / EWR",  "labelJa": "空港・湾岸",      "center": [-73.95, 40.70], "zoom": 10.0, "pitch": 46, "bearing": 8 }
+  },
+  "terminals": [
+    { "id": "penn",  "nameEn": "PENN STATION",  "nameJa": "ペン・ステーション", "lat": 40.7506, "lng": -73.9935 },
+    { "id": "gct",   "nameEn": "GRAND CENTRAL", "nameJa": "グランドセントラル", "lat": 40.7527, "lng": -73.9772 },
+    { "id": "times", "nameEn": "TIMES SQUARE",  "nameJa": "タイムズスクエア",   "lat": 40.7580, "lng": -73.9855 },
+    { "id": "fult",  "nameEn": "FULTON / WTC",  "nameJa": "フルトン・WTC",      "lat": 40.7102, "lng": -74.0094 },
+    { "id": "atl",   "nameEn": "ATLANTIC AVE",  "nameJa": "アトランティック",   "lat": 40.6840, "lng": -73.9770 },
+    { "id": "jfk",   "nameEn": "JFK AIRPORT",   "nameJa": "JFK空港",            "lat": 40.6413, "lng": -73.7781 },
+    { "id": "ewr",   "nameEn": "NEWARK (EWR)",  "nameJa": "ニューアーク空港",   "lat": 40.6895, "lng": -74.1745 },
+    { "id": "lga",   "nameEn": "LAGUARDIA",     "nameJa": "ラガーディア空港",   "lat": 40.7769, "lng": -73.8740 }
+  ],
+  "airportBuses": [
+    { "id": "jfk_midtown", "stations": [{ "lat": 40.6413, "lng": -73.7781 }, { "lat": 40.7100, "lng": -73.8500 }, { "lat": 40.7527, "lng": -73.9772 }], "tripSec": 2700, "rushHeadway": 600, "dayHeadway": 900, "nightService": true },
+    { "id": "lga_midtown", "stations": [{ "lat": 40.7769, "lng": -73.8740 }, { "lat": 40.7580, "lng": -73.9400 }, { "lat": 40.7580, "lng": -73.9855 }], "tripSec": 1800, "rushHeadway": 480, "dayHeadway": 720, "nightService": true },
+    { "id": "ewr_penn",    "stations": [{ "lat": 40.6895, "lng": -74.1745 }, { "lat": 40.7350, "lng": -74.0800 }, { "lat": 40.7506, "lng": -73.9935 }], "tripSec": 2100, "rushHeadway": 540, "dayHeadway": 840, "nightService": true }
+  ],
+  "busHubs": [
+    [40.7506, -73.9935], [40.7527, -73.9772], [40.7580, -73.9855], [40.7102, -74.0094],
+    [40.7359, -73.9911], [40.7282, -73.9942], [40.7681, -73.9819], [40.7736, -73.9566],
+    [40.7900, -73.9746], [40.8075, -73.9454], [40.8400, -73.9390], [40.6840, -73.9770],
+    [40.6929, -73.9870], [40.7145, -73.9565], [40.7440, -73.9488], [40.7466, -73.8913],
+    [40.7590, -73.8300], [40.7003, -73.8080], [40.8160, -73.9180], [40.8620, -73.8970],
+    [40.7440, -74.0290], [40.7282, -74.0420]
+  ],
+  "lines": [
+    { "id": "mta_1", "cat": "subway", "nameEn": "Subway 1 (Broadway-7th Ave)", "nameJa": "地下鉄1号線", "color": "#ee352e", "tripSec": 3300, "rushHeadway": 240, "dayHeadway": 360,
+      "stations": [{ "lat": 40.7021, "lng": -74.0136 }, { "lat": 40.7200, "lng": -74.0068 }, { "lat": 40.7506, "lng": -73.9911 }, { "lat": 40.7559, "lng": -73.9862 }, { "lat": 40.7681, "lng": -73.9819 }, { "lat": 40.7939, "lng": -73.9723 }, { "lat": 40.8400, "lng": -73.9390 }, { "lat": 40.8892, "lng": -73.8986 }] },
+    { "id": "mta_2_3", "cat": "subway", "nameEn": "Subway 2 / 3 (7th Ave Exp)", "nameJa": "地下鉄2・3号線（急行）", "color": "#ee352e", "tripSec": 3000, "rushHeadway": 240, "dayHeadway": 360,
+      "stations": [{ "lat": 40.6602, "lng": -73.9620 }, { "lat": 40.6840, "lng": -73.9770 }, { "lat": 40.7090, "lng": -74.0090 }, { "lat": 40.7506, "lng": -73.9911 }, { "lat": 40.7559, "lng": -73.9862 }, { "lat": 40.7939, "lng": -73.9723 }, { "lat": 40.8160, "lng": -73.9280 }, { "lat": 40.8690, "lng": -73.8670 }] },
+    { "id": "mta_4_5", "cat": "subway", "nameEn": "Subway 4 / 5 (Lexington Exp)", "nameJa": "地下鉄4・5号線（急行）", "color": "#00933c", "tripSec": 2800, "rushHeadway": 220, "dayHeadway": 340,
+      "stations": [{ "lat": 40.6688, "lng": -73.9330 }, { "lat": 40.6840, "lng": -73.9770 }, { "lat": 40.7102, "lng": -74.0094 }, { "lat": 40.7359, "lng": -73.9911 }, { "lat": 40.7527, "lng": -73.9772 }, { "lat": 40.7625, "lng": -73.9679 }, { "lat": 40.7795, "lng": -73.9556 }, { "lat": 40.8041, "lng": -73.9376 }, { "lat": 40.8480, "lng": -73.9120 }, { "lat": 40.8860, "lng": -73.8780 }] },
+    { "id": "mta_6", "cat": "subway", "nameEn": "Subway 6 (Lexington Local)", "nameJa": "地下鉄6号線", "color": "#00933c", "tripSec": 3200, "rushHeadway": 240, "dayHeadway": 360,
+      "stations": [{ "lat": 40.7130, "lng": -74.0040 }, { "lat": 40.7282, "lng": -73.9910 }, { "lat": 40.7359, "lng": -73.9911 }, { "lat": 40.7527, "lng": -73.9772 }, { "lat": 40.7681, "lng": -73.9639 }, { "lat": 40.7900, "lng": -73.9475 }, { "lat": 40.8160, "lng": -73.9020 }, { "lat": 40.8520, "lng": -73.8280 }] },
+    { "id": "mta_7", "cat": "subway", "nameEn": "Subway 7 (Flushing)", "nameJa": "地下鉄7号線", "color": "#b933ad", "tripSec": 2600, "rushHeadway": 220, "dayHeadway": 340,
+      "stations": [{ "lat": 40.7558, "lng": -74.0020 }, { "lat": 40.7559, "lng": -73.9862 }, { "lat": 40.7527, "lng": -73.9772 }, { "lat": 40.7440, "lng": -73.9488 }, { "lat": 40.7466, "lng": -73.8913 }, { "lat": 40.7540, "lng": -73.8450 }, { "lat": 40.7596, "lng": -73.8300 }] },
+    { "id": "mta_a", "cat": "subway", "nameEn": "Subway A (8th Ave Exp)", "nameJa": "地下鉄A号線", "color": "#0039a6", "tripSec": 3600, "rushHeadway": 260, "dayHeadway": 400,
+      "stations": [{ "lat": 40.6600, "lng": -73.8300 }, { "lat": 40.6780, "lng": -73.9520 }, { "lat": 40.6929, "lng": -73.9870 }, { "lat": 40.7102, "lng": -74.0094 }, { "lat": 40.7400, "lng": -74.0010 }, { "lat": 40.7506, "lng": -73.9935 }, { "lat": 40.7681, "lng": -73.9819 }, { "lat": 40.8110, "lng": -73.9520 }, { "lat": 40.8510, "lng": -73.9370 }] },
+    { "id": "mta_e", "cat": "subway", "nameEn": "Subway E (8th Ave - Queens)", "nameJa": "地下鉄E号線", "color": "#0039a6", "tripSec": 2800, "rushHeadway": 240, "dayHeadway": 360,
+      "stations": [{ "lat": 40.7127, "lng": -74.0099 }, { "lat": 40.7506, "lng": -73.9935 }, { "lat": 40.7580, "lng": -73.9855 }, { "lat": 40.7580, "lng": -73.9720 }, { "lat": 40.7490, "lng": -73.9370 }, { "lat": 40.7466, "lng": -73.8913 }, { "lat": 40.7003, "lng": -73.8080 }] },
+    { "id": "mta_f", "cat": "subway", "nameEn": "Subway F (6th Ave)", "nameJa": "地下鉄F号線", "color": "#ff6319", "tripSec": 3400, "rushHeadway": 260, "dayHeadway": 400,
+      "stations": [{ "lat": 40.5760, "lng": -73.9810 }, { "lat": 40.6600, "lng": -73.9800 }, { "lat": 40.6929, "lng": -73.9870 }, { "lat": 40.7220, "lng": -73.9880 }, { "lat": 40.7350, "lng": -73.9960 }, { "lat": 40.7500, "lng": -73.9870 }, { "lat": 40.7590, "lng": -73.9790 }, { "lat": 40.7466, "lng": -73.8913 }, { "lat": 40.7100, "lng": -73.7780 }] },
+    { "id": "mta_l", "cat": "subway", "nameEn": "Subway L (14th St - Canarsie)", "nameJa": "地下鉄L号線", "color": "#a7a9ac", "tripSec": 2100, "rushHeadway": 220, "dayHeadway": 340,
+      "stations": [{ "lat": 40.7398, "lng": -74.0020 }, { "lat": 40.7359, "lng": -73.9911 }, { "lat": 40.7320, "lng": -73.9810 }, { "lat": 40.7170, "lng": -73.9570 }, { "lat": 40.7060, "lng": -73.9220 }, { "lat": 40.6460, "lng": -73.9020 }] },
+    { "id": "mta_n_q", "cat": "subway", "nameEn": "Subway N / Q (Broadway)", "nameJa": "地下鉄N・Q号線", "color": "#fccc0a", "tripSec": 3200, "rushHeadway": 250, "dayHeadway": 380,
+      "stations": [{ "lat": 40.5760, "lng": -73.9810 }, { "lat": 40.6770, "lng": -73.9720 }, { "lat": 40.6840, "lng": -73.9770 }, { "lat": 40.7200, "lng": -74.0000 }, { "lat": 40.7359, "lng": -73.9911 }, { "lat": 40.7495, "lng": -73.9878 }, { "lat": 40.7580, "lng": -73.9855 }, { "lat": 40.7640, "lng": -73.9730 }, { "lat": 40.7680, "lng": -73.9560 }, { "lat": 40.7750, "lng": -73.9120 }] },
+    { "id": "mta_g", "cat": "subway", "nameEn": "Subway G (Brooklyn-Queens)", "nameJa": "地下鉄G号線", "color": "#6cbe45", "tripSec": 2100, "rushHeadway": 360, "dayHeadway": 480,
+      "stations": [{ "lat": 40.6440, "lng": -73.9790 }, { "lat": 40.6840, "lng": -73.9800 }, { "lat": 40.7145, "lng": -73.9565 }, { "lat": 40.7310, "lng": -73.9540 }, { "lat": 40.7440, "lng": -73.9488 }] },
+
+    { "id": "lirr", "cat": "jr", "nameEn": "LIRR (Long Island Rail Road)", "nameJa": "ロングアイランド鉄道", "color": "#38bdf8", "tripSec": 2400, "rushHeadway": 420, "dayHeadway": 720,
+      "stations": [{ "lat": 40.7506, "lng": -73.9935 }, { "lat": 40.7450, "lng": -73.9400 }, { "lat": 40.7460, "lng": -73.8900 }, { "lat": 40.7003, "lng": -73.8080 }, { "lat": 40.7280, "lng": -73.6350 }] },
+    { "id": "metro_north", "cat": "jr", "nameEn": "Metro-North Railroad", "nameJa": "メトロノース鉄道", "color": "#22c55e", "tripSec": 2700, "rushHeadway": 480, "dayHeadway": 780,
+      "stations": [{ "lat": 40.7527, "lng": -73.9772 }, { "lat": 40.8050, "lng": -73.9390 }, { "lat": 40.8270, "lng": -73.9260 }, { "lat": 40.8800, "lng": -73.8980 }, { "lat": 40.9350, "lng": -73.8990 }] },
+    { "id": "nj_transit", "cat": "jr", "nameEn": "NJ Transit (Northeast Corridor)", "nameJa": "NJトランジット", "color": "#f97316", "tripSec": 2100, "rushHeadway": 480, "dayHeadway": 780,
+      "stations": [{ "lat": 40.7506, "lng": -73.9935 }, { "lat": 40.7610, "lng": -74.0750 }, { "lat": 40.7340, "lng": -74.1640 }, { "lat": 40.6895, "lng": -74.1745 }] },
+    { "id": "airtrain_jfk", "cat": "private", "nameEn": "AirTrain JFK", "nameJa": "エアトレインJFK", "color": "#06b6d4", "tripSec": 900, "rushHeadway": 360, "dayHeadway": 540,
+      "stations": [{ "lat": 40.7003, "lng": -73.8080 }, { "lat": 40.6600, "lng": -73.8000 }, { "lat": 40.6413, "lng": -73.7781 }] },
+    { "id": "path", "cat": "private", "nameEn": "PATH Train", "nameJa": "PATHトレイン", "color": "#60a5fa", "tripSec": 1500, "rushHeadway": 300, "dayHeadway": 480,
+      "stations": [{ "lat": 40.7116, "lng": -74.0115 }, { "lat": 40.7190, "lng": -74.0340 }, { "lat": 40.7350, "lng": -74.0630 }, { "lat": 40.7340, "lng": -74.1640 }] }
+  ]
+}
