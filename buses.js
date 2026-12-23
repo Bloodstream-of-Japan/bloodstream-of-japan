@@ -4,7 +4,7 @@
 
 const BUS_SLOT_SEC = 600;
 const BUS_STOP_M = 380;  // 停留所の位置が分からない路線で、停まる間隔
-const BUS_SIDE_M = 5;    // 道の中心から左へ寄せる幅
+const BUS_SIDE_M = 5;    // 道の中心から寄せる幅
 
 function decodePolyline(text) {
   const path = [];
@@ -19,16 +19,20 @@ function decodePolyline(text) {
 }
 
 // 道順を、毎コマの計算に使う形（メルカトル座標と始点からの距離）に直す
-function busShape(path, cum) {
+function busShape(path) {
   const n = path.length, x = new Float64Array(n), y = new Float64Array(n), d = new Float64Array(n);
   for (let i = 0; i < n; i++) {
     x[i] = mercX(path[i][0]); y[i] = mercY(path[i][1]);
-    d[i] = cum ? cum[i] : i ? d[i - 1] + trackDist(path[i - 1], path[i]) : 0;
+    d[i] = i ? d[i - 1] + trackDist(path[i - 1], path[i]) : 0;
   }
   return { x, y, d, side: BUS_SIDE_M / (40075017 * Math.cos(path[0][1] * Math.PI / 180)) };
 }
 
-function createBusFleet() {
+// 一度に作ると画面が一瞬止まるので、データを小分けにして間に休みを入れる
+const busPause = () => new Promise(done => setTimeout(done));
+
+// rightHand: 右側通行の街（ニューヨーク）
+function createBusFleet({ rightHand = false } = {}) {
   const kinds = [];  // 走り方: { shape, stops, arr, length(秒), back }。stops がなければ一定の間隔で停まる
   const runs = [];   // { kind, start, end, at（道順の何番目の線の上か）, leg }
   const slots = new Map(); // 時間帯の番号 → その間に走る便
@@ -65,7 +69,7 @@ function createBusFleet() {
     const f = Math.min(1, Math.max(0, (d - shape.d[i]) / (shape.d[i + 1] - shape.d[i] || 1)));
     const dx = shape.x[i + 1] - shape.x[i], dy = shape.y[i + 1] - shape.y[i];
     // メルカトル座標は下向きが正なので、進む向きの左は (dy, -dx)
-    const side = (back ? -1 : 1) * shape.side / (Math.hypot(dx, dy) || 1);
+    const side = (back !== rightHand ? -1 : 1) * shape.side / (Math.hypot(dx, dy) || 1);
     out[k] = shape.x[i] + dx * f + dy * side;
     out[k + 1] = shape.y[i] + dy * f - dx * side;
   }
@@ -75,13 +79,17 @@ function createBusFleet() {
     positions: new Float64Array(0), // x, y の並び（メルカトル座標）
     count: 0,
 
-    // 時刻表のある路線（app.js の unpackTrack の結果）
-    addTimetable(track) {
-      const shapes = new Map();
-      for (const { pattern, starts } of track.trips) {
-        if (!shapes.has(pattern.shape)) shapes.set(pattern.shape, busShape(pattern.shape.path, pattern.shape.cum));
-        const kind = { shape: shapes.get(pattern.shape), stops: pattern.stops, arr: pattern.arr, length: pattern.arr[pattern.arr.length - 1], back: false };
-        for (const start of starts) add(kind, start);
+    // 時刻表のある路線。書式は data/tracks/*.json と同じ差分の並びで、道順は文字列（polyline）でもよい
+    async addTimetable({ shapes, paths, patterns, trips }) {
+      const sums = deltas => { let sum = 0; return Float64Array.from(deltas, d => (sum += d)); };
+      const roads = shapes.map(s => busShape(typeof s === "string" ? decodePolyline(s) : s));
+      const places = paths.map(([road, stops]) => ({ shape: roads[road], stops: sums(stops) }));
+      for (const [n, [p, ...starts]] of trips.entries()) {
+        if (n % 500 === 499) await busPause();
+        const [place, times] = patterns[p];
+        const arr = sums(times);
+        const kind = { ...places[place], arr, length: arr[arr.length - 1], back: false };
+        for (const start of sums(starts)) add(kind, start);
       }
     },
 
@@ -97,7 +105,7 @@ function createBusFleet() {
         return 24 * 3600;
       };
       for (const [n, [text, trips]] of routes.entries()) {
-        if (n % 100 === 99) await new Promise(done => setTimeout(done)); // 一度に作ると画面が一瞬止まるので小分けにする
+        if (n % 100 === 99) await busPause();
         const shape = busShape(decodePolyline(text));
         const length = shape.d[shape.d.length - 1] / speed;
         for (const back of [false, true]) {

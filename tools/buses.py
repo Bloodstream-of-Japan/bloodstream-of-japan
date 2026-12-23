@@ -1,19 +1,18 @@
-"""東京エリアのバスのデータを作る。
+"""東京と関西のバスのデータを作る。
 data/buses/tokyo.json      都営バス: 本物の道順と平日の時刻表
-data/buses/tokyo-more.json ほかの会社: 国土数値情報から組み立てた道順と、車両数から推定した本数"""
+data/buses/tokyo-more.json ほかの会社: 国土数値情報から組み立てた道順と、車両数から推定した本数
+data/buses/kansai.json     関西の全社: ほかの会社と同じ作り方
+使い方: python3 tools/buses.py [tokyo|kansai]"""
 import collections
 import gzip
 import json
 import os
 import re
+import sys
 
 import bus_routes
 import common
-from common import RAW, Line, cumulative, project_sequence, simplify, write
-
-CREDIT = {"ja": "都営バス: 東京都交通局・公共交通オープンデータ協議会 CC BY 4.0",
-          "en": "Toei Bus: Tokyo Metropolitan Bureau of Transportation / ODPT, CC BY 4.0",
-          "url": "https://ckan.odpt.org/dataset/b_bus_gtfs_jp-toei"}
+from common import RAW, Line, cumulative, project_sequence, simplify
 
 
 def load(name):
@@ -78,30 +77,39 @@ def toei_bus():
     return ln
 
 
-MLIT = [{"ja": "国土数値情報（バスルート・バス停留所）（国土交通省）を加工して作成",
-         "en": "Other buses: MLIT National Land Numerical Information (bus routes and stops), processed",
-         "url": "https://nlftp.mlit.go.jp/ksj/gml/datalist/KsjTmplt-N07-2022.html"}]
-
 # 会社ごとの車両数（国土交通省「ノンステップバス等の導入状況」平成24年3月31日現在、https://www.mlit.go.jp/common/000226233.pdf）
-# 系統が複数の会社名で載っているグループは、ひとまとめにして割り振る
-FLEET = {
-    "東急バス 東急トランセ": 872, "京成バス": 817, "京王バス 京王電鉄バス": 834, "関東バス": 392, "国際興業": 890,
-    "小田急バス 小田急シティバス": 500, "京浜急行バス 羽田京急バス 横浜京急バス 湘南京急バス": 887, "立川バス シティバス立川": 222,
-    "西東京バス": 273, "京成タウンバス": 51, "東武バスセントラル 東武バスイースト": 428, "東武バスウエスト": 307, "日立自動車交通": 63,
-    "横浜市": 776, "神奈川中央交通 神奈川中央交通東 神奈川中央交通西": 2053, "川崎鶴見臨港バス": 339,
-    "箱根登山バス": 135, "江ノ電バス": 227, "川崎市": 330, "富士急湘南バス": 27, "相鉄バス": 284, "西武バス": 853, "西武観光バス": 60,
-    "茨城急行自動車": 68, "川越観光自動車": 83, "朝日自動車": 300, "国際十王交通": 69, "千葉中央バス": 104, "阪東自動車": 63,
-    "東洋バス": 77, "千葉交通": 182, "小湊鐵道": 253, "船橋新京成バス": 98, "松戸新京成バス": 91, "千葉内陸バス": 63, "日東交通": 114,
-    "ちばレインボーバス": 50, "ちばグリーンバス": 42, "ちばシティバス": 30, "東京ベイシティ交通": 117, "千葉海浜交通": 55,
-    "平和交通": 55, "ちばフラワーバス": 46, "京成トランジットバス": 36,
+# 系統が複数の会社名で載っているグループは、ひとまとめにして割り振る。その後に合併や路線の引き継ぎがあった会社は、今の会社に足す
+AREAS = {
+    "tokyo": {"prefs": ("11", "12", "13", "14"), "skip": {"東京都"}, "town_per_hour": 1.5, "fleet": {
+        "東急バス 東急トランセ": 872, "京成バス": 817, "京王バス 京王電鉄バス": 834, "関東バス": 392, "国際興業": 890,
+        "小田急バス 小田急シティバス": 500, "京浜急行バス 羽田京急バス 横浜京急バス 湘南京急バス": 887, "立川バス シティバス立川": 222,
+        "西東京バス": 273, "京成タウンバス": 51, "東武バスセントラル 東武バスイースト": 428, "東武バスウエスト": 307, "日立自動車交通": 63,
+        "横浜市": 776, "神奈川中央交通 神奈川中央交通東 神奈川中央交通西": 2053, "川崎鶴見臨港バス": 339,
+        "箱根登山バス": 135, "江ノ電バス": 227, "川崎市": 330, "富士急湘南バス": 27, "相鉄バス": 284, "西武バス": 853, "西武観光バス": 60,
+        "茨城急行自動車": 68, "川越観光自動車": 83, "朝日自動車": 300, "国際十王交通": 69, "千葉中央バス": 104, "阪東自動車": 63,
+        "東洋バス": 77, "千葉交通": 182, "小湊鐵道": 253, "船橋新京成バス": 98, "松戸新京成バス": 91, "千葉内陸バス": 63, "日東交通": 114,
+        "ちばレインボーバス": 50, "ちばグリーンバス": 42, "ちばシティバス": 30, "東京ベイシティ交通": 117, "千葉海浜交通": 55,
+        "平和交通": 55, "ちばフラワーバス": 46, "京成トランジットバス": 36,
+    }},
+    "kansai": {"prefs": ("25", "26", "27", "28", "29", "30"), "skip": set(), "town_per_hour": 0.5, "fleet": {
+        "京都市": 772, "京阪バス": 561, "京都京阪バス": 75 + 13, "京阪京都交通": 96, "京都バス": 112, "丹後海陸交通": 51, "ヤサカバス": 23,
+        "京都交通": 48, "江若交通": 59, "近江鉄道": 168, "湖国バス": 69, "帝産湖南交通": 94,
+        "大阪シティバス": 710 + 5, "高槻市": 157, "近鉄バス": 331, "阪急バス": 952 + 7, "南海バス": 438, "南海ウイングバス": 7 + 74,
+        "水間鉄道": 12, "関西空港交通": 68, "阪急観光バス": 94, "金剛自動車": 26, "北港観光バス": 15,
+        "奈良交通": 657, "エヌシーバス": 9, "和歌山バス": 112, "和歌山バス那賀": 41, "南海りんかんバス": 36, "大十バス": 19,
+        "有田鉄道": 10, "熊野御坊南海バス": 12 + 41, "中紀バス": 14, "龍神自動車": 18, "明光バス": 49,
+        "神姫バス": 735, "神姫ゾーンバス": 26, "ウイング神姫": 69 + 44, "全但バス": 111, "淡路交通": 82, "神鉄バス": 13,
+        "神戸市": 536 + 13, "伊丹市": 88, "阪神バス": 184 + 123, "尼崎交通事業振興": 5, "六甲山観光": 6, "山陽バス": 166,
+        "みなと観光バス": 24, "本四海峡バス": 42,
+    }},
 }
 TOEI_FLEET = 1462             # 同じ資料の都営バスの車両数
-SMALL_PER_HOUR = 1.5          # 車両数の分からない会社や自治体のバス: 混む時間に片道1時間あたりの本数
+SMALL_PER_HOUR = 1.5          # 車両数の分からない会社のバス: 混む時間に片道1時間あたりの本数（自治体のバスは town_per_hour）
 PER_HOUR = (0.3, 10)          # 片道1時間あたりの本数の下限と上限
 
 
 def plain(op):
-    return re.sub(r"（株）|（有）", "", op)
+    return re.sub(r"（.*?）", "", op)
 
 
 def encode(path):
@@ -137,30 +145,39 @@ def toei_model():
     return profile, km / hours, peak / TOEI_FLEET
 
 
-def other_buses():
+def is_town(op):
+    return bool(re.search(r"[市区町村会]$", plain(op)))
+
+
+def other_buses(area):
+    fleet = area["fleet"]
     profile, speed, in_service = toei_model()
-    routes = [r for r in bus_routes.build() if r["op"] != "東京都"]
-    group = {name: g for g in FLEET for name in g.split()}
+    routes = [r for r in bus_routes.build(area["prefs"]) if r["op"] not in area["skip"]]
+    group = {name: g for g in fleet for name in g.split()}
     length = collections.Counter()
     for r in routes:
         length[group.get(plain(r["op"]))] += r["km"]
-    per_hour = {g: n * in_service * speed / (2 * length[g]) for g, n in FLEET.items() if length[g]}
+    per_hour = {g: n * in_service * speed / (2 * length[g]) for g, n in fleet.items() if length[g]}
     rows = []
     for r in routes:
         g = group.get(plain(r["op"]))
-        f = min(PER_HOUR[1], max(PER_HOUR[0], per_hour.get(g, SMALL_PER_HOUR)))
+        f = min(PER_HOUR[1], max(PER_HOUR[0], per_hour.get(g, area["town_per_hour"] if is_town(r["op"]) else SMALL_PER_HOUR)))
         trips = max(2, round(f / max(profile.values())))
         rows.append([encode(r["path"]), trips])
     print(len(rows), "系統", sum(2 * t for _, t in rows), "便", "速さ %.1fkm/h 稼働 %.2f" % (speed, in_service))
     print({g: round(v, 1) for g, v in sorted(per_hour.items(), key=lambda x: -x[1])})
-    print("使わなかった車両数", [g for g in FLEET if not length[g]])
+    print("使わなかった車両数", [g for g in fleet if not length[g]])
     return {"speed": round(speed / 3.6, 3), "profile": [[h, round(v, 4)] for h, v in profile.items()], "routes": rows}
 
 
 if __name__ == "__main__":
     out = os.path.join(common.OUT, "..", "buses")
-    more = other_buses()
-    with open(os.path.join(out, "tokyo-more.json"), "w", encoding="utf-8") as f:
-        json.dump(more, f, ensure_ascii=False, separators=(",", ":"))
-    write("tokyo", [CREDIT, *MLIT],  # 出典は最初に読むこちらのファイルにまとめる
-          {"toei_bus": toei_bus()}, out)
+    for region, name in (("tokyo", "tokyo-more"), ("kansai", "kansai")):
+        if not sys.argv[1:] or region in sys.argv[1:]:
+            data = other_buses(AREAS[region])
+            with open(os.path.join(out, name + ".json"), "w", encoding="utf-8") as f:
+                json.dump(data, f, ensure_ascii=False, separators=(",", ":"))
+    if not sys.argv[1:] or "tokyo" in sys.argv[1:]:
+        with open(os.path.join(out, "tokyo.json"), "w", encoding="utf-8") as f:
+            data = toei_bus().dump()
+            json.dump({k: data[k] for k in ("shapes", "paths", "patterns", "trips")}, f, ensure_ascii=False, separators=(",", ":"))
