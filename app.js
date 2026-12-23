@@ -742,6 +742,11 @@ function initLayers() {
     layout: { "icon-image": "plane-icon", "icon-size": 0.46, "icon-rotate": ["get", "bearing"], "icon-rotation-alignment": "map", "icon-allow-overlap": true, "icon-ignore-placement": true }
   });
 
+  // 出典は開いた状態で見せ、8秒後に右下の (i) ボタンへたたむ（動画撮影の邪魔にならないように）
+  setTimeout(() => {
+    const box = document.querySelector(".maplibregl-ctrl-attrib");
+    if (box) box.classList.remove("maplibregl-compact-show");
+  }, 8000);
   setupHoverTooltip();
   loadRealRailGeoJSON();
   updateVisibility();
@@ -859,12 +864,6 @@ async function boot() {
 
   map.on("style.load", initLayers);
   map.on("load", initLayers);
-
-  // 出典は開いた状態で見せ、8秒後に右下の (i) ボタンへたたむ（動画撮影の邪魔にならないように）
-  setTimeout(() => {
-    const box = document.querySelector(".maplibregl-ctrl-attrib");
-    if (box) box.classList.remove("maplibregl-compact-show");
-  }, 8000);
 
   document.getElementById("langJa").addEventListener("click", () => applyLang("ja"));
   document.getElementById("langEn").addEventListener("click", () => applyLang("en"));
