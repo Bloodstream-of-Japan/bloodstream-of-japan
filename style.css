@@ -243,6 +243,7 @@ body.ui-hidden .show-hud-btn { display: block; }
 /* データの出典 */
 .data-credits { display: grid; gap: 4px; margin-top: 10px; font-size: 10px; line-height: 1.4; color: #94a3b8; }
 .data-credits a { color: #94a3b8; overflow-wrap: anywhere; }
+.terms-link { display: inline-block; margin-top: 10px; padding: 4px 0; font-size: 10px; color: #94a3b8; }
 .maplibregl-ctrl-attrib.maplibregl-compact { background: rgba(8, 13, 24, 0.82); color: #94a3b8; }
 .maplibregl-ctrl-attrib.maplibregl-compact a { color: #cbd5e1; }
 .maplibregl-ctrl-attrib-button { filter: invert(1); opacity: 0.6; }

@@ -8,7 +8,7 @@ const I18N = {
     hint: "Point at or tap a train to magnify it • Right-drag to tilt/rotate • Press H for clean video view",
     speed: "Speed (1 = real time, up to 3600)", speedCustom: "Custom",
     credits: "Data sources",
-    source: { timetable: "Weekday timetable", count: "Real trains per day, times estimated", interval: "Estimated interval" },
+    terms: "About & terms of use",
     vehicle: (model, cars) => `Typical train: ${model}, ${cars} cars`,
     cats: {
       shinkansen: "Shinkansen", jr: "JR", private: "Private Rail",
@@ -23,7 +23,7 @@ const I18N = {
     hint: "電車を指すかタップすると拡大 • 右ドラッグで傾き・回転 • Hキーで動画モード",
     speed: "再生速度（1＝実際と同じ、最大3600）", speedCustom: "自由設定",
     credits: "データの出典",
-    source: { timetable: "平日の時刻表どおり", count: "実際の本数・時刻は推定", interval: "間隔は推定" },
+    terms: "ご利用にあたって",
     vehicle: (model, cars) => `主な車両: ${model}・${cars}両`,
     cats: {
       shinkansen: "新幹線", jr: "JR", private: "大手私鉄",
@@ -162,7 +162,6 @@ async function loadTracks(request) {
         return { shape: paths[p].shape, stops: paths[p].stops, arr, dep: waits ? arr.map((t, i) => t + waits[i]) : arr };
       });
       line.track = {
-        source: raw.src,
         draw: raw.draw.map(([shape, from, to]) => shapes[shape].path.slice(from, to + 1)),
         patterns,
         trips: raw.trips.map(([p, ...starts]) => ({ pattern: patterns[p], starts: runningSum(starts) }))
@@ -466,19 +465,21 @@ function applyLang(newLang) {
   document.getElementById("lblSpeed").textContent = t.speed;
   document.getElementById("speedCustomOption").textContent = t.speedCustom;
   buildCredits();
+  const terms = document.getElementById("termsLink");
+  terms.textContent = t.terms;
+  terms.href = `./terms.html?lang=${lang}&region=${encodeURIComponent(currentRegion)}`;
   buildFilterUI();
   buildCameraButtons();
   updateTerminalLabels();
   if (trainLens) trainLens.refresh();
 }
 
-// 路線の名前と、主な車両・ダイヤの出どころ
+// 路線の名前と主な車両（ダイヤが時刻表どおりか推定かは terms.html にまとめて書いている）
 function describeLine(line) {
   const t = I18N[lang];
   const livery = isTrainLine(line) ? trainLivery(currentRegion, line) : null;
   return {
     title: lang === "ja" ? line.nameJa : line.nameEn,
-    source: line.track ? t.source[line.track.source] : "",
     vehicle: livery && livery.model ? t.vehicle(livery.model[lang === "ja" ? 0 : 1], livery.cars) : "",
     livery
   };
@@ -548,8 +549,8 @@ function setupHoverTooltip() {
       const lineId = layerId.replace("core-", "");
       const def = LINE_DEFS.find(l => l.id === lineId);
       if (def) {
-        const { title, source, vehicle } = describeLine(def);
-        label = title + (source && ` — ${source}`) + (vehicle && `\n${vehicle}`);
+        const { title, vehicle } = describeLine(def);
+        label = title + (vehicle && `\n${vehicle}`);
       }
     }
 
@@ -569,8 +570,8 @@ function setupHoverTooltip() {
   }
 
   trainLens = createTrainLens(map, line => {
-    const { title, source, vehicle, livery } = describeLine(line);
-    return { title, detail: [vehicle, source].filter(Boolean).join("\n"), livery };
+    const { title, vehicle, livery } = describeLine(line);
+    return { title, detail: vehicle, livery };
   }, () => { tooltip.style.display = "none"; });
 
   const canHover = window.matchMedia("(hover: hover)").matches;
