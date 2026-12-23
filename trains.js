@@ -7,8 +7,11 @@
 //   shape  先頭の形（SHAPES を参照）  body  車体の色
 //   bands  帯 [上端, 下端, 色]        face  先頭部の色     mask  前面窓まわりの色
 //   doors  片側のドア数               door  ドアの色（省略時は車体と同じ）
-//   chin   前面下部の帯の色           nose / noseEdge  長い鼻の色とふちの色
-//   doorPanel  ドア両脇の窓まわりの色
+//   chin   前面下部の帯の色（chinTall で太く）           nose / noseEdge  長い鼻の色とふちの色
+//   doorEdge  ドア両わきの縦線の色    endDoor  連結側の端に片開きドアがあるか
+//   faceEdge  先頭部のふちの色        endPanel  運転台のすぐ後ろの塗り分け { color, edge, from }
+//   coupling  連結面のふちの色        deck  2階建て（窓が上下2列）で、窓の間に入る帯の色 [左, 中, 右]
+//   doorPanel  ドア両脇の窓まわりの色（panelW はその幅）
 //   strip  窓をつなぐ帯の色（黒い連続窓など）  roof 屋根  skirt 床下
 const STEEL = "#c8ced6";
 const WHITE = "#f5f7f9";
@@ -41,9 +44,16 @@ const nycSubway = (model, cars, extra) => ({
   model, cars, shape: "flat", body: "#bfc6ce", doors: 3, mask: "#2c3a4f", face: "#aeb6bf",
   bands: [[0.68, 0.7, "#8d969f"], [0.76, 0.78, "#8d969f"]], ...extra
 });
+// 新しい地下鉄車両は、黒い前面の下側だけ色が付く
+const nycBlackFace = (model, cars, chin, extra) => nycSubway(model, cars, { face: "#15181d", chin, chinTall: true, bands: [], ...extra });
+const MAROON = "#8c2632";
 const tubeStock = (model, cars, extra) => ({
-  model, cars, shape: "tube", body: WHITE, doors: 3, door: "#dc241f", mask: "#2c3a4f", face: "#dc241f",
+  model, cars, shape: "tube", body: WHITE, doors: 2, endDoor: true, door: "#dc241f", mask: "#2c3a4f", face: "#dc241f",
   bands: [[0.8, 1, "#113b92"]], ...extra
+});
+
+const R211 = nycSubway(["R211", "R211"], 10, {
+  doors: 4, face: "#2348a8", faceEdge: WHITE, bands: [], endPanel: { color: "#2b3f86", edge: "#e8c62c", from: 0 }
 });
 
 const N700S = {
@@ -88,7 +98,7 @@ const NANKAI_8300 = {
   model: ["8300系", "8300 series"], cars: 4, shape: "slant", body: STEEL, doors: 4, face: "#23358f", mask: "#2c3a4f", chin: "#f08300",
   bands: [[0.1, 0.13, "#23358f"], [0.13, 0.17, "#f08300"], [0.65, 0.69, "#23358f"], [0.69, 0.74, "#f08300"]]
 };
-const S7 = tubeStock(["S7形", "S7 Stock"], 7, { shape: "slant" });
+const S7 = tubeStock(["S7形", "S7 Stock"], 7, { shape: "slant", doors: 3, endDoor: false });
 
 const TRAIN_LIVERIES = {
   tokyo: {
@@ -103,7 +113,7 @@ const TRAIN_LIVERIES = {
       face: "#80c241", bands: []
     },
     chuo_rapid: jrEast(["E233系0番台", "E233-0 series"], 12, ["#f15a22"]),
-    sobu_rapid: jrEast(["E235系1000番台", "E235-1000 series"], 11, ["#0a4c96", "#f3dfa6"]),
+    sobu_rapid: jrEast(["E235系1000番台", "E235-1000 series"], 11, ["#1f45c8", "#f0e2bb"], { face: "#1f45c8", chin: "#f0e2bb" }),
     keihin_tohoku: jrEast(["E233系1000番台", "E233-1000 series"], 10, ["#00b2e5"]),
     saikyo: jrEast(["E233系7000番台", "E233-7000 series"], 10, ["#00ac7f"]),
     tokaido_local: jrEast(["E233系3000番台", "E233-3000 series"], 15, ["#f68b1e", "#00863f"]),
@@ -172,12 +182,12 @@ const TRAIN_LIVERIES = {
       bands: [[0.09, 0.16, "#1ea7dd"], [0.61, 0.69, "#1ea7dd"], [0.69, 0.72, WHITE], [0.72, 0.76, "#143f8a"]]
     },
     toei_asakusa: {
-      model: ["5500形", "5500 series"], cars: 8, shape: "slant", body: STEEL, doors: 3, face: "#e85a72", mask: "#2c3a4f",
-      bands: [upper("#e85a72"), [0.66, 0.76, "#e85a72"]]
+      model: ["5500形", "5500 series"], cars: 8, shape: "slant", body: "#9ea3a8", doors: 3, doorEdge: "#e8475f", face: WHITE, faceEdge: "#e8475f", mask: "#1b222b",
+      bands: [[0.03, 0.12, "#e8475f"]]
     },
     toei_mita: {
-      model: ["6500形", "6500 series"], cars: 8, shape: "flat", body: "#d3d8de", doors: 4, door: "#2b7fcb", face: "#0068b7", mask: "#2c3a4f",
-      bands: [upper("#0068b7")]
+      model: ["6500形", "6500 series"], cars: 8, shape: "flat", body: "#c3c7cc", doors: 4, doorPanel: "#2f62dc", panelW: 2.3, face: "#2f7fe8", mask: "#1b222b",
+      bands: []
     },
     toei_shinjuku: {
       model: ["10-300形", "10-300 series"], cars: 10, shape: "flat", body: "#aeb3b6", doors: 4, face: WHITE, mask: "#2c3a4f", chin: "#8fdc3c",
@@ -245,8 +255,8 @@ const TRAIN_LIVERIES = {
     tanimachi: osakaMetro(["30000系", "30000 series"], 6, ["#8a3c94", WHITE]),
     yotsubashi: osakaMetro(["23系", "23 series"], 6, ["#0078ba", WHITE]),
     chuo_subway: {
-      model: ["400系", "400 series"], cars: 6, shape: "round", body: STEEL, doors: 4, face: "#10151c", mask: "#2c3a4f",
-      door: "#00a47a", bands: [[0.06, 0.13, "#00a47a"]]
+      model: ["400系", "400 series"], cars: 6, shape: "round", body: STEEL, doors: 4, face: STEEL, faceEdge: "#22b25a", mask: "#151a20",
+      door: "#22b25a", bands: []
     },
     sennichimae: osakaMetro(["25系", "25 series"], 4, ["#e44d93", WHITE]),
     sakaisuji: osakaMetro(["66系", "66 series"], 8, ["#f08a24", WHITE, "#7a3a20"]),
@@ -285,31 +295,27 @@ const TRAIN_LIVERIES = {
     kyushu_shinkansen: N700_SAKURA
   },
   ny: {
-    mta_1: nycSubway(["R62A", "R62A"], 10, { face: "#c22a2a" }),
-    mta_2_3: nycSubway(["R142", "R142"], 10, { face: "#c22a2a" }),
-    mta_4_5: nycSubway(["R142・R142A", "R142/R142A"], 10, { face: "#c22a2a" }),
-    mta_6: nycSubway(["R62A", "R62A"], 10, { face: "#c22a2a" }),
-    mta_7: nycSubway(["R188", "R188"], 11, { face: "#c22a2a" }),
-    mta_a: nycSubway(["R211A", "R211A"], 10, {
-      doors: 4, face: "#1450a8", bands: [[0.72, 0.8, "#1450a8"], [0.8, 0.83, "#f2b81c"]]
-    }),
-    mta_e: nycSubway(["R160", "R160"], 10, { doors: 4 }),
-    mta_f: nycSubway(["R160", "R160"], 10, { doors: 4 }),
-    mta_l: nycSubway(["R143", "R143"], 8, { doors: 4 }),
+    mta_1: nycSubway(["R62A", "R62A"], 10),
+    mta_2_3: nycBlackFace(["R142", "R142"], 10, MAROON),
+    mta_4_5: nycBlackFace(["R142・R142A", "R142/R142A"], 10, MAROON),
+    mta_6: nycSubway(["R62A", "R62A"], 10),
+    mta_7: nycBlackFace(["R188", "R188"], 11, MAROON),
+    mta_a: { ...R211, model: ["R211A", "R211A"], cars: 10 },
+    mta_e: nycBlackFace(["R160", "R160"], 10, WHITE, { doors: 4 }),
+    mta_f: nycBlackFace(["R160", "R160"], 10, WHITE, { doors: 4 }),
+    mta_l: nycBlackFace(["R143", "R143"], 8, WHITE, { doors: 4 }),
     mta_n_q: nycSubway(["R68・R68A", "R68/R68A"], 8, { doors: 4 }),
-    mta_g: nycSubway(["R211T", "R211T"], 5, {
-      doors: 4, face: "#1450a8", bands: [[0.72, 0.8, "#1450a8"], [0.8, 0.83, "#f2b81c"]]
-    }),
-    lirr: nycSubway(["M7", "M7"], 10, { doors: 2, face: "#10151c", chin: "#f2c21c", bands: [[0.64, 0.7, "#1450a8"]] }),
-    metro_north: nycSubway(["M7A", "M7A"], 8, { doors: 2, face: "#1450a8", chin: WHITE, bands: [[0.64, 0.7, "#1450a8"]] }),
+    mta_g: { ...R211, model: ["R211T", "R211T"], cars: 5 },
+    lirr: nycBlackFace(["M7", "M7"], 10, "#f5b81c", { doors: 2 }),
+    metro_north: nycSubway(["M7A", "M7A"], 8, { doors: 2, face: "#23408f", chin: WHITE, bands: [] }),
     nj_transit: nycSubway(["2階建て客車", "MultiLevel Coach"], 10, {
-      doors: 2, strip: "#20252c", face: "#20252c", bands: [[0.6, 0.63, "#f58220"], [0.63, 0.66, "#a6218f"], [0.66, 0.69, "#1c62b0"]]
+      doors: 2, bands: [], deck: ["#2a4fc0", "#c2387e", "#f0683c"]
     }),
     airtrain_jfk: {
-      model: ["ART Mark II", "ART Mark II"], cars: 2, shape: "round", body: WHITE, doors: 2, face: WHITE, mask: "#2c3a4f",
-      bands: [[0.66, 0.72, "#d5202e"], [0.74, 0.8, "#1c4f9c"]]
+      model: ["ART Mark II", "ART Mark II"], cars: 2, shape: "round", body: "#eef0f1", doors: 2, face: "#eef0f1", mask: "#2c3a4f",
+      bands: [[0.74, 0.77, "#4a5560"]]
     },
-    path: nycSubway(["PA-5", "PA-5"], 8, { doors: 3, face: "#c4cbd2", bands: [[0.66, 0.74, "#1c4f9c"]] })
+    path: nycSubway(["PA-5", "PA-5"], 8, { doors: 3, face: "#2b5fd0", chin: STEEL, coupling: "#2b5fd0", bands: [] })
   },
   london: {
     circle: S7,
@@ -320,24 +326,24 @@ const TRAIN_LIVERIES = {
     northern: tubeStock(["1995形", "1995 Stock"], 6),
     victoria: tubeStock(["2009形", "2009 Stock"], 8),
     elizabeth: {
-      model: ["345形", "Class 345"], cars: 9, shape: "slant", body: WHITE, doors: 3, door: "#6950a1", face: "#10151c", mask: "#2c3a4f",
-      strip: "#20252c", bands: [[0.84, 1, "#6950a1"]]
+      model: ["345形", "Class 345"], cars: 9, shape: "slant", body: "#f1efe8", doors: 3, door: "#f1efe8", face: "#f1efe8", mask: "#20262e",
+      strip: "#20252c", bands: [[0.64, 0.92, "#5d5f9e"]], endPanel: { color: "#6a2fa0", from: 0.64 }
     },
     dlr: {
-      model: ["B92形など", "B92 Stock"], cars: 3, shape: "slant", body: "#d8232a", doors: 4, door: "#1c4f9c", face: "#d8232a", mask: "#2c3a4f",
-      bands: [[0.78, 1, "#1c4f9c"]]
+      model: ["B92形など", "B92 Stock"], cars: 3, shape: "slant", body: "#d8232a", doors: 4, door: "#eceae6", face: "#d8232a", mask: "#2c3a4f",
+      bands: [], endPanel: { color: "#2a4fa0", from: 0.5 }
     },
     overground_e: {
       model: ["378形", "Class 378"], cars: 5, shape: "flat", body: WHITE, doors: 2, door: "#ee7c0e", face: "#f2c21c", mask: "#2c3a4f",
-      strip: "#20252c", bands: [[0.8, 0.86, "#ee7c0e"], [0.86, 1, "#1d3f8c"]]
+      bands: [[0.06, 0.11, "#ee7c0e"], [0.76, 0.81, "#ee7c0e"], [0.81, 1, "#1d3f9c"]]
     },
     thameslink: {
-      model: ["700形", "Class 700"], cars: 12, shape: "slant", body: "#e3e7ea", doors: 2, door: "#8fb9d9", face: "#e3e7ea", chin: "#f5b81c", mask: "#2c3a4f",
-      strip: "#2a3440", bands: [[0.8, 1, "#c3cad1"]]
+      model: ["700形", "Class 700"], cars: 12, shape: "slant", body: "#eceeed", doors: 2, door: "#4f8db3", face: "#eceeed", chin: "#f5b81c", mask: "#2c3a4f",
+      bands: [[0.9, 1, "#c3cad1"]]
     },
     heathrow_exp: {
-      model: ["387形", "Class 387"], cars: 8, shape: "slant", body: "#e6e3e8", doors: 2, door: "#4d2b63", face: "#4d2b63", mask: "#2c3a4f",
-      strip: "#2b2433", bands: [[0.8, 1, "#4d2b63"]]
+      model: ["387形", "Class 387"], cars: 8, shape: "slant", body: "#adb0b6", doors: 2, face: "#a3a7ad", mask: "#20262e", chin: "#f2cf1f", chinTall: true,
+      bands: [[0.66, 0.86, "#74505f"]]
     }
   }
 };
@@ -370,6 +376,21 @@ function carOutline(ctx, x, y, w, h, shape, nose) {
     ctx.lineTo(x + w - shape.chin, y + h);
   }
   ctx.closePath();
+}
+
+// 2階建て車: 上下2列の窓、その間の帯、両端の低い位置のドア
+function drawDoubleDeck(ctx, usable, h, colors, simple) {
+  const from = 7, to = usable - 6;
+  const g = ctx.createLinearGradient(from, 0, to, 0);
+  colors.forEach((c, i) => g.addColorStop(i / (colors.length - 1), c));
+  ctx.fillStyle = g; ctx.fillRect(from, h * 0.41, to - from, h * 0.12);
+  ctx.fillStyle = GLASS;
+  for (let x = from; x + 2.4 <= to; x += 3.2) [0.17, 0.59].forEach(y => ctx.fillRect(x, h * y, 2.4, h * 0.18));
+  [1.6, usable - 3.6].forEach(x => {
+    ctx.fillRect(x + 0.6, h * 0.36, 1.8, h * 0.24);
+    ctx.strokeStyle = "rgba(15,23,42,0.45)"; ctx.lineWidth = 0.4;
+    if (!simple) ctx.strokeRect(x, h * 0.28, 3, h * 0.72);
+  });
 }
 
 // 1両を描く（右端が運転台。flip で左右反転）
@@ -415,23 +436,39 @@ function drawCar(ctx, x, y, livery, { flip, tail, simple }) {
   // 窓とドア
   const winY = h * 0.3, winH = h * 0.29;
   const usable = faceX - 2;
+  if (livery.endPanel) {
+    const { color, edge, from } = livery.endPanel;
+    ctx.fillStyle = color; ctx.fillRect(faceX - 3.2, h * from, 3.2, h);
+    if (edge) { ctx.fillStyle = edge; ctx.fillRect(faceX - 0.7, h * from, 0.7, h); }
+  }
+  if (livery.coupling) { ctx.fillStyle = livery.coupling; ctx.fillRect(0, 0, 1.1, h); }
   if (livery.strip) { ctx.fillStyle = livery.strip; ctx.fillRect(1, winY - 0.6, usable, winH + 1.2); }
+  const panelW = livery.panelW || 1.4, gap = livery.panelW || 0.8; // gap はドアと窓の間
   const doors = livery.doors, pitch = usable / doors, doorW = nose > 10 ? 2.6 : 4;
-  for (let i = 0; i < doors; i++) {
+  if (livery.deck) drawDoubleDeck(ctx, usable, h, livery.deck, simple);
+  for (let i = 0; i < (livery.deck ? 0 : doors); i++) {
     const cx = nose > 10 ? (i === 0 ? 3 : usable - 2) : 1 + pitch * (i + 0.5);
-    if (livery.doorPanel) { ctx.fillStyle = livery.doorPanel; ctx.fillRect(cx - doorW / 2 - 1.4, h * 0.2, doorW + 2.8, h * 0.42); ctx.fillStyle = livery.body; ctx.fillRect(cx - doorW / 2, h * 0.2, doorW, h * 0.42); }
+    if (livery.doorPanel) { ctx.fillStyle = livery.doorPanel; ctx.fillRect(cx - doorW / 2 - panelW, h * 0.2, doorW + panelW * 2, h * 0.42); ctx.fillStyle = livery.body; ctx.fillRect(cx - doorW / 2, h * 0.2, doorW, h * 0.42); }
     if (livery.door) { ctx.fillStyle = livery.door; ctx.fillRect(cx - doorW / 2, h * 0.2, doorW, h * 0.8); }
     ctx.strokeStyle = "rgba(15,23,42,0.45)"; ctx.lineWidth = 0.4;
     if (!simple) ctx.strokeRect(cx - doorW / 2, h * 0.2, doorW, h * 0.8);
+    if (livery.doorEdge) {
+      ctx.fillStyle = livery.doorEdge;
+      [cx - doorW / 2 - 0.5, cx + doorW / 2 - 0.3].forEach(ex => ctx.fillRect(ex, h * 0.2, 0.8, h * 0.8));
+    }
     ctx.fillStyle = GLASS;
     if (nose <= 10) {
       ctx.fillRect(cx - doorW / 2 + 0.6, winY, doorW / 2 - 0.9, winH);
       ctx.fillRect(cx + 0.3, winY, doorW / 2 - 0.9, winH);
       const next = i + 1 < doors ? 1 + pitch * (i + 1.5) - doorW / 2 : usable + 1;
-      const from = cx + doorW / 2 + 0.8;
-      if (next - from > 2) ctx.fillRect(from, winY, next - from - 0.8, winH);
-      if (i === 0 && cx - doorW / 2 > 3) ctx.fillRect(1.2, winY, cx - doorW / 2 - 2, winH);
+      const from = cx + doorW / 2 + gap;
+      if (next - from > 2) ctx.fillRect(from, winY, next - from - gap, winH);
+      if (i === 0 && cx - doorW / 2 > 3) { const left = livery.endDoor ? 4 : 1.2; ctx.fillRect(left, winY, cx - doorW / 2 - gap - left, winH); }
     }
+  }
+  if (livery.endDoor) {
+    ctx.fillStyle = livery.door; ctx.fillRect(0.8, h * 0.2, 2.4, h * 0.8);
+    ctx.fillStyle = GLASS; ctx.fillRect(1.4, winY, 1.2, winH);
   }
   if (nose > 10) {
     ctx.fillStyle = GLASS;
@@ -460,7 +497,8 @@ function drawCar(ctx, x, y, livery, { flip, tail, simple }) {
     ctx.fillRect(faceX, 0, w, h);
     ctx.fillStyle = livery.mask;
     ctx.fillRect(faceX + 1.6, h * 0.16, w, h * 0.46);
-    if (livery.chin) { ctx.fillStyle = livery.chin; ctx.fillRect(faceX + 1.6, h * 0.68, w, h * 0.12); }
+    if (livery.chin) { ctx.fillStyle = livery.chin; ctx.fillRect(faceX + 1.6, h * (livery.chinTall ? 0.64 : 0.68), w, h * (livery.chinTall ? 0.28 : 0.12)); }
+    if (livery.faceEdge) { ctx.fillStyle = livery.faceEdge; ctx.fillRect(faceX, 0, 1.1, h); }
   }
 
   // 屋根の陰と光沢で立体感を出す
