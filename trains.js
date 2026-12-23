@@ -350,7 +350,7 @@ function trainLivery(region, line) {
 }
 
 const TRAIN_IMAGE_RATIO = 2;
-const CAR_W = 46, CAR_H = 17, CAR_PAD = 5;
+const CAR_W = 46, CAR_H = 17, CAR_PAD = 10;
 
 // 先頭車の側面の輪郭（右向き・右端が先頭）
 function carOutline(ctx, x, y, w, h, shape, nose) {
@@ -485,8 +485,22 @@ function drawCar(ctx, x, y, livery, { flip, tail, simple }) {
   ctx.restore();
 }
 
+// 足元の線路にだけ、路線の色をほんのり映す（車体は光らせない）
+function drawFootGlow(ctx, color, width, simple) {
+  const rx = width / 2, ry = 9;
+  ctx.save();
+  ctx.translate(width / 2, CAR_PAD + CAR_H + 2);
+  ctx.scale(rx, ry);
+  const g = ctx.createRadialGradient(0, 0, 0, 0, 0, 1);
+  g.addColorStop(0, color); g.addColorStop(0.55, color + "99"); g.addColorStop(1, color + "00");
+  ctx.globalAlpha = simple ? 0.75 : 0.6;
+  ctx.fillStyle = g;
+  ctx.fillRect(-1, -1, 2, 2);
+  ctx.restore();
+}
+
 // 地図に登録する画像を作る。simple は遠くから見る用の1両だけの絵。
-function createTrainImage(livery, { left = false, simple = false } = {}) {
+function createTrainImage(livery, { left = false, simple = false, glow = null } = {}) {
   const cars = simple ? 1 : 2;
   const scale = simple ? 1 : TRAIN_IMAGE_RATIO;
   const c = document.createElement("canvas");
@@ -495,6 +509,7 @@ function createTrainImage(livery, { left = false, simple = false } = {}) {
   const ctx = c.getContext("2d");
   ctx.scale(scale, scale);
   if (left) { ctx.translate(c.width / scale, 0); ctx.scale(-1, 1); }
+  if (glow) drawFootGlow(ctx, glow, c.width / scale, simple);
   if (!simple) drawCar(ctx, CAR_PAD, CAR_PAD, livery, { flip: true, tail: true });
   drawCar(ctx, CAR_PAD + (cars - 1) * (CAR_W + 1), CAR_PAD, livery, { simple });
   return ctx.getImageData(0, 0, c.width, c.height);

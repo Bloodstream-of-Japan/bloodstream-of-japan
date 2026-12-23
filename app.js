@@ -700,8 +700,8 @@ function initLayers() {
       const livery = trainLivery(currentRegion, line);
       for (const side of ["left", "right"]) {
         const left = side === "left";
-        map.addImage(`train-${line.id}-${side}`, createTrainImage(livery, { left }), { pixelRatio: TRAIN_IMAGE_RATIO });
-        map.addImage(`train-${line.id}-${side}-far`, createTrainImage(livery, { left, simple: true }));
+        map.addImage(`train-${line.id}-${side}`, createTrainImage(livery, { left, glow: line.color }), { pixelRatio: TRAIN_IMAGE_RATIO });
+        map.addImage(`train-${line.id}-${side}-far`, createTrainImage(livery, { left, glow: line.color, simple: true }));
       }
     }
     const coords = line.stations.map(s => [s.lng, s.lat]);
@@ -749,16 +749,8 @@ function initLayers() {
   map.addLayer({ id: "buses-core", type: "circle", source: "buses", paint: { "circle-radius": 1.2, "circle-color": "#ffffff", "circle-opacity": 0.9 } });
 
   map.addSource("trains", { type: "geojson", data: { type: "FeatureCollection", features: [] } });
-  // 車体の下に、路線の色のやわらかい光を敷く（色は車体より先に描くので、混んだ駅でも車体は隠れない）
-  const trainGlow = (id, source) => map.addLayer({
-    id, type: "circle", source,
-    paint: {
-      "circle-color": ["get", "color"], "circle-blur": 1,
-      "circle-radius": ["interpolate", ["linear"], ["zoom"], 5, 9, 9, 9, 11.5, 17, 14, 36, 16, 60],
-      "circle-opacity": ["interpolate", ["linear"], ["zoom"], 9, 0.4, 12, 0.48]
-    }
-  });
-  trainGlow("trains-glow", "trains");
+  // 電車の光は足元だけなので、車体の絵に描き込んである（trains.js）。ここはフェリーと高速道路の車の光。
+  map.addLayer({ id: "trains-glow", type: "circle", source: "trains", filter: ["!", ["has", "icon"]], paint: { "circle-radius": 8.0, "circle-blur": 0.85, "circle-color": ["get", "color"], "circle-opacity": 0.4 } });
   map.addLayer({ id: "trains-core", type: "circle", source: "trains", filter: ["!", ["has", "icon"]], paint: { "circle-radius": 3.2, "circle-color": ["get", "color"], "circle-stroke-color": "#ffffff", "circle-stroke-width": 0.7 } });
 
   // 引いた画面では1両だけの小さな絵、寄ると2両の細かい絵に切り替える
@@ -774,7 +766,6 @@ function initLayers() {
   });
   trainIcons("train-icons", "trains");
   map.addSource("shinkansen", { type: "geojson", data: { type: "FeatureCollection", features: [] } });
-  trainGlow("shinkansen-glow", "shinkansen");
   trainIcons("shinkansen-icons", "shinkansen");
 
   map.addSource("planes", { type: "geojson", data: { type: "FeatureCollection", features: [] } });
