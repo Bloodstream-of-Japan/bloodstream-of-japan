@@ -717,6 +717,20 @@ async function loadRealRailGeoJSON() {
   }
 }
 
+// 線路を太く淡く描く地域の設定。幅は [ズーム, px]。載っていない地域は細く濃い線のまま
+const SOFT_RAIL_LOOK = {
+  tokyo: {
+    width: [[9, 2.2], [12, 3.2], [15, 5]], opacity: 0.24,
+    glowWidth: [[9, 5], [12, 7], [15, 10]], glowOpacity: 0.05
+  }
+};
+
+// ズームに合わせた線の幅（新幹線は少し太く）
+function railWidth(stops, line) {
+  const scale = line.isShinkansen ? 1.35 : 1;
+  return ["interpolate", ["linear"], ["zoom"], ...stops.flatMap(([zoom, px]) => [zoom, px * scale])];
+}
+
 function initLayers() {
   if (layersReady) return;
   layersReady = true;
@@ -779,16 +793,22 @@ function initLayers() {
     });
     const isAir = line.cat === "air";
     const isFerry = line.cat === "ferry";
+    const look = isTrainLine(line) ? SOFT_RAIL_LOOK[currentRegion] : null;
     map.addLayer({
       id: `glow-${line.id}`, type: "line", source: `src-${line.id}`,
-      paint: { "line-color": line.color, "line-width": line.isShinkansen ? 6 : 4, "line-opacity": isAir ? 0.16 : 0.18, "line-blur": 3 }
+      paint: {
+        "line-color": line.color,
+        "line-width": look ? railWidth(look.glowWidth, line) : (line.isShinkansen ? 6 : 4),
+        "line-opacity": look ? look.glowOpacity : (isAir ? 0.16 : 0.18),
+        "line-blur": 3
+      }
     });
     map.addLayer({
       id: `core-${line.id}`, type: "line", source: `src-${line.id}`,
       paint: {
         "line-color": line.color,
-        "line-width": line.isShinkansen ? 2.2 : (isAir ? 1.0 : 1.5),
-        "line-opacity": isAir ? 0.45 : (isFerry ? 0.6 : 0.72),
+        "line-width": look ? railWidth(look.width, line) : (line.isShinkansen ? 2.2 : (isAir ? 1.0 : 1.5)),
+        "line-opacity": look ? look.opacity : (isAir ? 0.45 : (isFerry ? 0.6 : 0.72)),
         ...(isFerry || isAir ? { "line-dasharray": [2, 2] } : {})
       }
     });
