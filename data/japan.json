@@ -4,7 +4,7 @@
   "subtitleEn": "Shinkansen • Air • Ferry • Highway",
   "subtitleJa": "新幹線・航空・フェリー・高速道路",
   "cameras": {
-    "japan":  { "labelEn": "Japan All", "labelJa": "日本全国", "center": [137.0, 35.8], "zoom": 4.9, "pitch": 36, "bearing": -6 },
+    "japan":  { "labelEn": "Japan All", "labelJa": "日本全国", "center": [137.0, 35.8], "zoom": 4.5, "pitch": 36, "bearing": -6, "wide": { "center": [133.9, 35.0], "zoom": 4.62 } },
     "honshu": { "labelEn": "Honshu",    "labelJa": "本州中央", "center": [137.6, 35.4], "zoom": 6.2, "pitch": 46, "bearing": -8 },
     "west":   { "labelEn": "West/Seto", "labelJa": "西日本・瀬戸内", "center": [132.5, 34.0], "zoom": 6.2, "pitch": 44, "bearing": 4 },
     "north":  { "labelEn": "Tohoku/Hokkaido", "labelJa": "東北・北海道", "center": [141.0, 40.5], "zoom": 5.6, "pitch": 42, "bearing": -10 }
@@ -21,6 +21,7 @@
   ],
   "airportBuses": [],
   "busHubs": [],
+  "flights": "./data/flights/japan.json",
   "lines": [
     { "id": "tokaido_sanyo_shinkansen", "cat": "shinkansen", "nameEn": "Tokaido-Sanyo Shinkansen", "nameJa": "東海道・山陽新幹線", "color": "#0ea5e9", "isShinkansen": true, "tripSec": 18000, "rushHeadway": 600, "dayHeadway": 900,
       "stations": [{ "lat": 35.6812, "lng": 139.7671 }, { "lat": 35.5070, "lng": 139.6170 }, { "lat": 35.1709, "lng": 136.8815 }, { "lat": 34.9858, "lng": 135.7588 }, { "lat": 34.7335, "lng": 135.5003 }, { "lat": 34.6660, "lng": 133.9180 }, { "lat": 34.3977, "lng": 132.4753 }, { "lat": 33.5897, "lng": 130.4207 }] },
@@ -28,19 +29,6 @@
       "stations": [{ "lat": 35.6812, "lng": 139.7671 }, { "lat": 35.9063, "lng": 139.6240 }, { "lat": 38.2601, "lng": 140.8824 }, { "lat": 39.7016, "lng": 141.1365 }, { "lat": 40.8290, "lng": 140.6935 }, { "lat": 41.9045, "lng": 140.6480 }] },
     { "id": "kyushu_shinkansen", "cat": "shinkansen", "nameEn": "Kyushu Shinkansen", "nameJa": "九州新幹線", "color": "#ef4444", "isShinkansen": true, "tripSec": 5400, "rushHeadway": 1200, "dayHeadway": 1800,
       "stations": [{ "lat": 33.5897, "lng": 130.4207 }, { "lat": 32.7903, "lng": 130.6889 }, { "lat": 31.5840, "lng": 130.5413 }] },
-
-    { "id": "air_hnd_cts", "cat": "air", "nameEn": "Flight: HND - CTS", "nameJa": "航空: 羽田 - 新千歳", "color": "#38bdf8", "tripSec": 5400, "rushHeadway": 1200, "dayHeadway": 1800,
-      "stations": [{ "lat": 35.5494, "lng": 139.7798 }, { "lat": 39.2, "lng": 140.5 }, { "lat": 42.7752, "lng": 141.6923 }] },
-    { "id": "air_hnd_fuk", "cat": "air", "nameEn": "Flight: HND - FUK", "nameJa": "航空: 羽田 - 福岡", "color": "#38bdf8", "tripSec": 6600, "rushHeadway": 1200, "dayHeadway": 1800,
-      "stations": [{ "lat": 35.5494, "lng": 139.7798 }, { "lat": 34.8, "lng": 135.2 }, { "lat": 33.5859, "lng": 130.4507 }] },
-    { "id": "air_hnd_oka", "cat": "air", "nameEn": "Flight: HND - OKA", "nameJa": "航空: 羽田 - 那覇", "color": "#38bdf8", "tripSec": 9000, "rushHeadway": 1500, "dayHeadway": 2100,
-      "stations": [{ "lat": 35.5494, "lng": 139.7798 }, { "lat": 31.0, "lng": 133.2 }, { "lat": 26.1958, "lng": 127.6459 }] },
-    { "id": "air_hnd_itm", "cat": "air", "nameEn": "Flight: HND - ITM/KIX", "nameJa": "航空: 羽田 - 大阪", "color": "#7dd3fc", "tripSec": 3900, "rushHeadway": 1500, "dayHeadway": 2100,
-      "stations": [{ "lat": 35.5494, "lng": 139.7798 }, { "lat": 35.2, "lng": 137.5 }, { "lat": 34.7855, "lng": 135.4382 }] },
-    { "id": "air_kix_cts", "cat": "air", "nameEn": "Flight: KIX - CTS", "nameJa": "航空: 関空 - 新千歳", "color": "#7dd3fc", "tripSec": 6900, "rushHeadway": 2400, "dayHeadway": 3000,
-      "stations": [{ "lat": 34.4342, "lng": 135.2440 }, { "lat": 38.6, "lng": 138.2 }, { "lat": 42.7752, "lng": 141.6923 }] },
-    { "id": "air_fuk_oka", "cat": "air", "nameEn": "Flight: FUK - OKA", "nameJa": "航空: 福岡 - 那覇", "color": "#7dd3fc", "tripSec": 6000, "rushHeadway": 2100, "dayHeadway": 2700,
-      "stations": [{ "lat": 33.5859, "lng": 130.4507 }, { "lat": 29.8, "lng": 129.2 }, { "lat": 26.1958, "lng": 127.6459 }] },
 
     { "id": "ferry_pacific", "cat": "ferry", "nameEn": "Ferry: Tokyo - Tokushima - Kitakyushu", "nameJa": "フェリー: 東京 - 徳島 - 新門司", "color": "#2dd4bf", "tripSec": 64000, "rushHeadway": 18000, "dayHeadway": 24000,
       "stations": [{ "lat": 35.62, "lng": 139.79 }, { "lat": 34.2, "lng": 138.0 }, { "lat": 33.5, "lng": 135.7 }, { "lat": 34.05, "lng": 134.62 }, { "lat": 33.86, "lng": 131.01 }] },

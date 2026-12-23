@@ -61,7 +61,7 @@ const CORNERS = [[-1, -1], [1, -1], [-1, 1], [-1, 1], [1, -1], [1, 1]];
 // 使い方: layer.dots と layer.sprites を毎コマ入れ替え、map.triggerRepaint() を呼ぶ
 //   dots:    { x, y（メルカトル座標）, color, radius, blur, opacity, stroke, strokeColor, strokeOpacity }（stroke は縁の太さ、0なら縁なし）
 //   sprites: { x, y, bearing, icon, flat, size, memo }
-//     flat=true は地面に寝かせて置く（飛行機）。それ以外は画面に立てて線路の角度に回す（電車）。
+//     flat=true は地面と平行に寝かせて置く（飛行機）。z はその高さ（メルカトル座標の長さ、省略時は地面）。それ以外は画面に立てて線路の角度に回す（電車）。
 //     level は重ねる順（大きいほど上）。memo は前のコマの左右の向きを覚えておくための、車両ごとのオブジェクト。
 function createVehicleLayer(id, images = {}, spriteStyle = null) {
   const { canvas, places } = packImages(images);
@@ -129,14 +129,14 @@ function createVehicleLayer(id, images = {}, spriteStyle = null) {
       const ratio = map.getPixelRatio();
       const W = gl.drawingBufferWidth / ratio, H = gl.drawingBufferHeight / ratio;
       const center = map.getCenter(), zoom = map.getZoom();
-      const wAt = (x, y) => m[3] * x + m[7] * y + m[15];
+      const wAt = (x, y, z = 0) => m[3] * x + m[7] * y + m[11] * z + m[15];
       const camera = wAt(mercX(center.lng), mercY(center.lat)); // 画面中央までの距離
       // メルカトル座標を画面座標（中央が原点、px、下向きが正）に直す。画面外なら null
-      const toScreen = (x, y, margin) => {
-        const w = wAt(x, y);
+      const toScreen = (x, y, margin, z = 0) => {
+        const w = wAt(x, y, z);
         if (w <= 0) return null;
-        const sx = ((m[0] * x + m[4] * y + m[12]) / w) * W / 2;
-        const sy = -((m[1] * x + m[5] * y + m[13]) / w) * H / 2;
+        const sx = ((m[0] * x + m[4] * y + m[8] * z + m[12]) / w) * W / 2;
+        const sy = -((m[1] * x + m[5] * y + m[9] * z + m[13]) / w) * H / 2;
         return Math.abs(sx) > W / 2 + margin || Math.abs(sy) > H / 2 + margin ? null : { sx, sy, w };
       };
 
@@ -169,7 +169,7 @@ function createVehicleLayer(id, images = {}, spriteStyle = null) {
       const style = spriteStyle(zoom);
       const visible = [];
       for (const s of this.sprites) {
-        const at = toScreen(s.x, s.y, 150);
+        const at = toScreen(s.x, s.y, 150, s.z);
         if (at) visible.push({ s, at });
       }
       visible.sort((a, b) => a.s.level - b.s.level || a.at.sy - b.at.sy);
@@ -199,10 +199,10 @@ function createVehicleLayer(id, images = {}, spriteStyle = null) {
         for (const [cx, cy] of CORNERS) {
           const ox = cx * hw, oy = cy * hh;
           if (s.flat) {
-            const x = s.x + ox * north - oy * east, y = s.y + ox * east + oy * north;
-            data[n++] = m[0] * x + m[4] * y + m[12];
-            data[n++] = m[1] * x + m[5] * y + m[13];
-            data[n++] = 0; data[n++] = wAt(x, y);
+            const x = s.x + ox * north - oy * east, y = s.y + ox * east + oy * north, z = s.z || 0;
+            data[n++] = m[0] * x + m[4] * y + m[8] * z + m[12];
+            data[n++] = m[1] * x + m[5] * y + m[9] * z + m[13];
+            data[n++] = 0; data[n++] = wAt(x, y, z);
           } else {
             data[n++] = (at.sx + ox * cos - oy * sin) * 2 / W;
             data[n++] = -(at.sy + ox * sin + oy * cos) * 2 / H;
