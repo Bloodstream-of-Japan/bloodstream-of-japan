@@ -16,6 +16,13 @@
 
   <!-- 左スライド・ドロワー -->
   <aside id="sidebar" class="sidebar collapsed">
+    <!-- PCなど広い画面では最初から開いておく（768px以下のスマホは地図が隠れるため閉じたまま） -->
+    <script>
+      if (window.innerWidth > 768) {
+        document.getElementById("sidebar").classList.remove("collapsed");
+        document.body.classList.remove("sidebar-collapsed");
+      }
+    </script>
     <div class="sidebar-header">
       <div>
         <h1 id="brandTitle">Bloodstream of Japan</h1>
