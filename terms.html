@@ -51,13 +51,14 @@
 
     <h2>乗り物の動きについて</h2>
     <h3>平日の時刻表をもとにした路線</h3>
-    <p>都営地下鉄、神戸市営地下鉄、ロンドン地下鉄とDLR、ニューヨークの地下鉄、ロングアイランド鉄道、メトロノース鉄道。ある時点の平日の時刻表を使っています。</p>
+    <p>都営地下鉄、都営バスの主要路線、神戸市営地下鉄、ロンドン地下鉄とDLR、ニューヨークの地下鉄、ロングアイランド鉄道、メトロノース鉄道。ある時点の平日の時刻表を使っています。</p>
+    <p>東京のバスは、都営バスのうち平日1日の本数が往復合わせて100便以上の路線だけを、実際の道順で走らせています。ほかのバス会社の路線や本数の少ない路線は表示していません。時刻表は分単位のため、停留所の間の細かな時刻は推定です。</p>
     <h3>本数は実際のデータ、時刻は推定の路線</h3>
     <p>東京と関西の、上と下に挙げていない鉄道路線。1日の運行本数のデータに合わせて列車を走らせています。発車時刻と駅間の所要時間は推定で、快速や急行も各駅に停まる速さで動きます。</p>
     <h3>運転間隔も時刻も推定の路線</h3>
     <p>新幹線、成田エクスプレス、京成スカイライナー、エリザベス線、ロンドン・オーバーグラウンド、テムズリンク、ヒースロー・エクスプレス、NJトランジット、PATH、エアトレインJFK。</p>
-    <h3>バス・飛行機・フェリー・高速道路</h3>
-    <p>本数も時刻も推定です。経路はおおまかな線で、街なかのバス路線は雰囲気を表すために自動で作ったものです。実際の路線とは異なります。</p>
+    <h3>東京以外のバスと、飛行機・フェリー・高速道路</h3>
+    <p>本数も時刻も推定です。経路はおおまかな線で、東京以外の街なかのバス路線は雰囲気を表すために自動で作ったものです。実際の路線とは異なります。</p>
 
     <h2>電車の絵について</h2>
     <p>各路線の主な車両に似せて描いたイラストです。形式や両数は代表的な例で、実際にその列車に使われる車両とは異なることがあります。</p>
@@ -68,6 +69,7 @@
       <li>日本の線路：<a href="https://nlftp.mlit.go.jp/ksj/gml/datalist/KsjTmplt-N02-2024.html">国土数値情報（鉄道データ）（国土交通省）</a>を加工して作成</li>
       <li>日本の運行本数：<a href="https://gtfs-gis.jp/railway_honsu/">全国鉄道運行本数データ（西澤明）</a>、<a href="https://creativecommons.org/licenses/by/4.0/deed.ja">CC BY 4.0</a>、加工</li>
       <li>都営地下鉄の時刻表：<a href="https://ckan.odpt.org/dataset/r_train_timetable-toei">東京都交通局・公共交通オープンデータ協議会</a>、<a href="https://creativecommons.org/licenses/by/4.0/deed.ja">CC BY 4.0</a>、加工</li>
+      <li>都営バスの道順と時刻表：<a href="https://ckan.odpt.org/dataset/b_bus_gtfs_jp-toei">東京都交通局・公共交通オープンデータ協議会</a>、<a href="https://creativecommons.org/licenses/by/4.0/deed.ja">CC BY 4.0</a>、加工</li>
       <li>神戸市営地下鉄の時刻表：<a href="https://kotsu.city.kobe.lg.jp/company/overview/open-data/subway-opendata/">神戸市交通局</a>、<a href="https://creativecommons.org/licenses/by/2.1/jp/">CC BY 2.1 JP</a>、加工</li>
       <li>ロンドンの時刻表：Powered by <a href="https://tfl.gov.uk/corporate/terms-and-conditions/transport-data-service">TfL Open Data</a>. Contains OS data © Crown copyright and database rights 2016</li>
       <li>ニューヨークの時刻表・線路：<a href="https://www.mta.info/developers">MTA</a> のデータを当サイトから配信（MTA公認ではありません）</li>
@@ -83,13 +85,14 @@
 
     <h2>How the vehicles move</h2>
     <h3>Based on a weekday timetable</h3>
-    <p>Toei Subway, Kobe Municipal Subway, London Underground and DLR, New York City Subway, Long Island Rail Road and Metro-North Railroad. These use the weekday timetable from one point in time.</p>
+    <p>Toei Subway, busy Toei Bus routes, Kobe Municipal Subway, London Underground and DLR, New York City Subway, Long Island Rail Road and Metro-North Railroad. These use the weekday timetable from one point in time.</p>
+    <p>Buses in Tokyo are Toei Bus routes with at least 100 trips per weekday (both directions together), running along their real roads. Other bus companies and less frequent routes are not shown. The timetable is in whole minutes, so the exact times between stops are estimated.</p>
     <h3>Real number of trains, estimated times</h3>
     <p>All other railway lines in Tokyo and Kansai, except those listed below. The number of trains per day follows published data. Departure times and running times are estimated, and rapid and express trains move at the speed of trains that stop at every station.</p>
     <h3>Estimated intervals and times</h3>
     <p>Shinkansen, Narita Express, Keisei Skyliner, Elizabeth line, London Overground, Thameslink, Heathrow Express, NJ Transit, PATH and AirTrain JFK.</p>
-    <h3>Buses, flights, ferries and highways</h3>
-    <p>Both the number of services and the times are estimated. Routes are rough lines, and city bus routes are generated automatically to give an impression of the network. They do not match real routes.</p>
+    <h3>Buses outside Tokyo, flights, ferries and highways</h3>
+    <p>Both the number of services and the times are estimated. Routes are rough lines, and city bus routes outside Tokyo are generated automatically to give an impression of the network. They do not match real routes.</p>
 
     <h2>Train pictures</h2>
     <p>The trains are illustrations that resemble the main rolling stock of each line. The series and number of cars are typical examples and may differ from the train actually used on a service.</p>
@@ -100,6 +103,7 @@
       <li>Tracks in Japan: <a href="https://nlftp.mlit.go.jp/ksj/gml/datalist/KsjTmplt-N02-2024.html">MLIT National Land Numerical Information (railways)</a>, processed</li>
       <li>Trains per day in Japan: <a href="https://gtfs-gis.jp/railway_honsu/">Akira Nishizawa</a>, <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>, processed</li>
       <li>Toei Subway timetable: <a href="https://ckan.odpt.org/dataset/r_train_timetable-toei">Tokyo Metropolitan Bureau of Transportation / ODPT</a>, <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>, processed</li>
+      <li>Toei Bus routes and timetable: <a href="https://ckan.odpt.org/dataset/b_bus_gtfs_jp-toei">Tokyo Metropolitan Bureau of Transportation / ODPT</a>, <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>, processed</li>
       <li>Kobe Subway timetable: <a href="https://kotsu.city.kobe.lg.jp/company/overview/open-data/subway-opendata/">Kobe City Transportation Bureau</a>, <a href="https://creativecommons.org/licenses/by/2.1/jp/">CC BY 2.1 JP</a>, processed</li>
       <li>London timetables: Powered by <a href="https://tfl.gov.uk/corporate/terms-and-conditions/transport-data-service">TfL Open Data</a>. Contains OS data © Crown copyright and database rights 2016</li>
       <li>New York schedules and tracks: data obtained from the <a href="https://www.mta.info/developers">MTA</a>, served from this site (not endorsed by the MTA)</li>
