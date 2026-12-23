@@ -173,6 +173,19 @@ body:not(.sidebar-collapsed) .menu-fab { opacity: 0; pointer-events: none; trans
 
 .ctrl-row { display: flex; gap: 6px; margin-bottom: 6px; }
 .action-btn, .speed-select { flex: 1; }
+.speed-label { display: block; font-size: 10px; color: #94a3b8; }
+.speed-row { display: flex; align-items: center; gap: 6px; margin: 2px 0 6px; font-size: 11px; color: #cbd5e1; }
+#speedSlider { flex: 1; min-width: 0; accent-color: #38bdf8; }
+.speed-input {
+  width: 64px;
+  padding: 5px 6px;
+  border-radius: 7px;
+  border: 1px solid rgba(148, 163, 184, 0.22);
+  background: rgba(15, 23, 42, 0.6);
+  color: #e2e8f0;
+  font: inherit;
+  text-align: right;
+}
 #timeSlider { width: 100%; margin: 6px 0; accent-color: #38bdf8; }
 .stat-row {
   display: flex;
@@ -224,6 +237,7 @@ body.ui-hidden .show-hud-btn { display: block; }
 @media (max-width: 768px) {
   .sns-time { font-size: 18px; }
   .menu-fab { width: 42px; height: 42px; }
+  .speed-input { font-size: 16px; } /* 16px未満だとiPhoneで入力時に画面が拡大される */
 }
 
 /* データの出典 */
