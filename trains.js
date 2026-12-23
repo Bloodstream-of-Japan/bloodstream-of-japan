@@ -51,7 +51,7 @@ const N700S = {
   bands: [[0.6, 0.68, "#0b3f9c"], [0.72, 0.75, "#0b3f9c"]]
 };
 const N700_SAKURA = {
-  model: ["N700系7000・8000番台", "N700-7000/8000 series"], cars: 8, shape: "duck", body: "#d3e3e6", doors: 2, face: "#d3e3e6", mask: GLASS,
+  model: ["N700系7000・8000番台", "N700-7000/8000 series"], cars: 8, shape: "duck", body: "#e3edef", doors: 2, face: "#e3edef", mask: GLASS,
   bands: [[0.6, 0.67, "#1c2f63"], [0.67, 0.69, "#b99a55"]]
 };
 const E5 = {
@@ -111,11 +111,11 @@ const TRAIN_LIVERIES = {
     joban: jrEast(["E231系0番台", "E231-0 series"], 10, ["#00a968", "#a9cc38"], { face: "#d5dade" }),
     nex: {
       model: ["E259系", "E259 series"], cars: 6, shape: "slant", body: "#d3d7db", doors: 2, face: "#d3d7db", mask: "#2c3a4f",
-      strip: "#20252c", bands: [[0, 0.14, "#d7141f"]]
+      strip: "#20252c", bands: [[0, 0.14, "#dd3a55"]]
     },
     tokyu_toyoko: {
-      model: ["5050系", "5050 series"], cars: 8, shape: "slant", body: STEEL, doors: 4, face: WHITE, mask: "#2c3a4f",
-      bands: [upper("#d7001f"), [0.64, 0.77, "#ee86a8"]]
+      model: ["5050系", "5050 series"], cars: 8, shape: "slant", body: STEEL, doors: 4, face: WHITE, mask: "#2c3a4f", chin: "#e0243c",
+      bands: [upper("#e8687c"), [0.63, 0.77, "#e8546c"]]
     },
     tokyu_denentoshi: {
       model: ["2020系", "2020 series"], cars: 10, shape: "round", body: STEEL, doors: 4, face: WHITE, mask: "#2c3a4f", chin: "#00a088",
@@ -210,7 +210,7 @@ const TRAIN_LIVERIES = {
     jr_takarazuka: JRW_321,
     jr_yamatoji: JRW_221,
     jr_hanwa: {
-      model: ["223系0番台・225系5000番台", "223-0/225-5000 series"], cars: 8, shape: "slant", body: STEEL, doors: 3, face: WHITE, mask: "#2c3a4f",
+      model: ["223系0番台・225系5000番台", "223-0/225-5000 series"], cars: 8, shape: "slant", body: STEEL, doors: 3, face: "#4a525a", mask: "#2c3a4f",
       bands: [[0.6, 0.67, "#164a9c"], [0.67, 0.74, "#3f86cf"], [0.74, 0.8, "#9cc8ea"]]
     },
     jr_nara: { ...JRW_221, cars: 6 },
@@ -224,7 +224,7 @@ const TRAIN_LIVERIES = {
       bands: [[0, 0.6, "#e8501e"], [0.6, 0.66, WHITE], [0.66, 1, "#d9d6cd"]]
     },
     keihan_main: {
-      model: ["13000系", "13000 series"], cars: 7, shape: "round", body: WHITE, doors: 3, face: "#0f5b41", mask: "#2c3a4f",
+      model: ["13000系", "13000 series"], cars: 7, shape: "round", body: WHITE, doors: 3, face: "#0f5b41", mask: "#2c3a4f", chin: "#9fc93a",
       bands: [[0, 0.62, "#0f5b41"], [0.62, 0.68, "#9fc93a"]]
     },
     kintetsu_nara: KINTETSU_8A,
@@ -332,7 +332,7 @@ const TRAIN_LIVERIES = {
       strip: "#20252c", bands: [[0.8, 0.86, "#ee7c0e"], [0.86, 1, "#1d3f8c"]]
     },
     thameslink: {
-      model: ["700形", "Class 700"], cars: 12, shape: "slant", body: "#e3e7ea", doors: 2, door: "#8fb9d9", face: "#e3e7ea", mask: "#2c3a4f",
+      model: ["700形", "Class 700"], cars: 12, shape: "slant", body: "#e3e7ea", doors: 2, door: "#8fb9d9", face: "#e3e7ea", chin: "#f5b81c", mask: "#2c3a4f",
       strip: "#2a3440", bands: [[0.8, 1, "#c3cad1"]]
     },
     heathrow_exp: {
