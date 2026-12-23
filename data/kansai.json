@@ -120,6 +120,8 @@
       "stations": [{ "lat": 35.0600, "lng": 135.7580 }, { "lat": 35.0116, "lng": 135.7595 }, { "lat": 35.0037, "lng": 135.7595 }, { "lat": 34.9858, "lng": 135.7588 }, { "lat": 34.9380, "lng": 135.7560 }] },
     { "id": "kyoto_tozai", "cat": "subway", "nameEn": "Kyoto Tozai Line", "nameJa": "京都市営東西線", "color": "#ea580c", "tripSec": 2000, "rushHeadway": 280, "dayHeadway": 420,
       "stations": [{ "lat": 35.0150, "lng": 135.7060 }, { "lat": 35.0116, "lng": 135.7595 }, { "lat": 35.0090, "lng": 135.7750 }, { "lat": 34.9890, "lng": 135.8150 }, { "lat": 34.9480, "lng": 135.8050 }] },
+    { "id": "kobe_kaigan", "cat": "subway", "nameEn": "Kobe Subway Kaigan Line", "nameJa": "神戸市営海岸線", "color": "#0d74bc", "tripSec": 900, "rushHeadway": 360, "dayHeadway": 900,
+      "stations": [{ "lat": 34.6571, "lng": 135.1450 }, { "lat": 34.6603, "lng": 135.1670 }, { "lat": 34.6930, "lng": 135.1945 }] },
     { "id": "kobe_subway", "cat": "subway", "nameEn": "Kobe Municipal Subway", "nameJa": "神戸市営地下鉄", "color": "#10b981", "tripSec": 2400, "rushHeadway": 280, "dayHeadway": 440,
       "stations": [{ "lat": 34.7250, "lng": 135.1950 }, { "lat": 34.6946, "lng": 135.1950 }, { "lat": 34.6740, "lng": 135.1450 }, { "lat": 34.6880, "lng": 135.0850 }, { "lat": 34.7180, "lng": 135.0180 }] },
     { "id": "osaka_monorail", "cat": "subway", "nameEn": "Osaka Monorail", "nameJa": "大阪モノレール", "color": "#3b82f6", "tripSec": 2400, "rushHeadway": 360, "dayHeadway": 540,

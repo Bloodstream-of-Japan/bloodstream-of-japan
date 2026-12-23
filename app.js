@@ -6,6 +6,8 @@ const I18N = {
     pause: "Pause", play: "Play", hide: "Hide (H)", show: "Show Menu (H)",
     tourOn: "Tour: ON", tourOff: "Tour: OFF",
     hint: "Right-drag to tilt/rotate • Press H for clean video view",
+    credits: "Data sources",
+    source: { timetable: "Weekday timetable", count: "Real trains per day, times estimated", interval: "Estimated interval" },
     cats: {
       shinkansen: "Shinkansen", jr: "JR", private: "Private Rail",
       subway: "Subway / AGT", air: "Domestic Flights", ferry: "Ferries / Sea", highway: "Highways"
@@ -17,6 +19,8 @@ const I18N = {
     pause: "一時停止", play: "再生", hide: "非表示 (H)", show: "メニュー表示 (H)",
     tourOn: "ツアー: ON", tourOff: "ツアー: OFF",
     hint: "右ドラッグで傾き・回転 • Hキーで動画モード",
+    credits: "データの出典",
+    source: { timetable: "平日の時刻表どおり", count: "実際の本数・時刻は推定", interval: "間隔は推定" },
     cats: {
       shinkansen: "新幹線", jr: "JR", private: "大手私鉄",
       subway: "地下鉄・新交通", air: "国内線フライト", ferry: "フェリー・航路", highway: "高速道路"
@@ -35,6 +39,7 @@ let BUS_DEFS = [];
 let TERMINALS = [];
 let CAMERAS = {};
 let tourOrder = [];
+let TRACK_CREDITS = [];
 
 const modeEnabled = { shinkansen: true, rail: true, bus: true, air: true, ferry: true, highway: true };
 const lineEnabled = {};
@@ -134,10 +139,107 @@ function createPlaneImage(color) {
   return ctx.getImageData(0, 0, size, size);
 }
 
+// ===== 本物の線路に沿った走行（data/tracks/*.json） =====
+// ファイルは tools/ のスクリプトで作る。読めない場合や載っていない路線は、駅を直線で結ぶ従来の動きになる。
+function trackDist(a, b) {
+  const k = Math.PI / 180;
+  const x = (b[0] - a[0]) * k * Math.cos(((a[1] + b[1]) / 2) * k);
+  return 6371000 * Math.hypot(x, (b[1] - a[1]) * k);
+}
+
+function runningSum(deltas) {
+  let sum = 0;
+  return deltas.map(d => (sum += d));
+}
+
+async function loadTracks() {
+  try {
+    const res = await fetch(`./data/tracks/${currentRegion}.json`);
+    if (!res.ok) return;
+    const data = await res.json();
+    TRACK_CREDITS = data.credits || [];
+    LINE_DEFS.forEach(line => {
+      const raw = data.lines[line.id];
+      if (!raw) return;
+      const shapes = raw.shapes.map(path => {
+        const cum = [0];
+        for (let i = 1; i < path.length; i++) cum.push(cum[i - 1] + trackDist(path[i - 1], path[i]));
+        return { path, cum };
+      });
+      const paths = raw.paths.map(([shape, stops]) => ({ shape: shapes[shape], stops: runningSum(stops) }));
+      const patterns = raw.patterns.map(([p, times, waits]) => {
+        const arr = runningSum(times);
+        return { shape: paths[p].shape, stops: paths[p].stops, arr, dep: waits ? arr.map((t, i) => t + waits[i]) : arr };
+      });
+      line.track = {
+        source: raw.src,
+        draw: raw.draw.map(([shape, from, to]) => shapes[shape].path.slice(from, to + 1)),
+        patterns,
+        trips: raw.trips.map(([p, ...starts]) => ({ pattern: patterns[p], starts: runningSum(starts) }))
+      };
+    });
+  } catch (err) {
+    console.warn("Track data load skipped:", err);
+  }
+}
+
+// 線路の始点から d メートル進んだ地点
+function pointOnShape(shape, d) {
+  const { path, cum } = shape;
+  let lo = 0, hi = cum.length - 1;
+  while (hi - lo > 1) {
+    const mid = (lo + hi) >> 1;
+    if (cum[mid] <= d) lo = mid; else hi = mid;
+  }
+  const f = Math.min(1, Math.max(0, (d - cum[lo]) / (cum[hi] - cum[lo] || 1)));
+  return [path[lo][0] + (path[hi][0] - path[lo][0]) * f, path[lo][1] + (path[hi][1] - path[lo][1]) * f];
+}
+
+// 発車から u 秒後に進んだ割合（加速・一定速度・減速）
+function runProgress(u, total, ramp) {
+  if (total <= 0 || u >= total) return 1;
+  if (u <= 0) return 0;
+  const r = Math.min(ramp, total / 2);
+  const moved = u < r ? (u * u) / (2 * r) : u < total - r ? u - r / 2 : total - r - ((total - u) ** 2) / (2 * r);
+  return moved / (total - r);
+}
+
+const TRACK_SIDE_M = 12; // 上下線をわずかに左右へ分ける幅
+function getTrackState(v, sec) {
+  const { shape, stops, arr, dep } = v.pattern;
+  const t = sec - v.start;
+  const last = stops.length - 1;
+  let i = 0;
+  while (i < last - 1 && arr[i + 1] <= t) i++;
+  let end = arr[i + 1];
+  // 着発が同じ分で書かれた時刻表では、発車時刻の少し前に着いて停車する
+  if (i + 1 < last && dep[i + 1] === end) end -= Math.min(20, (end - dep[i]) * 0.25);
+  const p = runProgress(t - dep[i], end - dep[i], v.line.isShinkansen ? 150 : 30);
+  const d = stops[i] + (stops[i + 1] - stops[i]) * p;
+  const dir = stops[last] >= stops[0] ? 1 : -1;
+  const at = pointOnShape(shape, d);
+  const a = pointOnShape(shape, d - 40 * dir), b = pointOnShape(shape, d + 40 * dir);
+  const cos = Math.cos((at[1] * Math.PI) / 180);
+  const dx = (b[0] - a[0]) * cos, dy = b[1] - a[1];
+  const len = Math.hypot(dx, dy) || 1;
+  const side = (currentRegion === "ny" ? -1 : 1) * TRACK_SIDE_M / 111195; // 日英は左側、米国は右側通行
+  return {
+    coords: [at[0] - (dy / len) * side / cos, at[1] + (dx / len) * side],
+    bearing: (Math.atan2(dx, dy) * 180) / Math.PI
+  };
+}
+
 function generateSchedules() {
   const list = [];
   let id = 1;
   for (const line of LINE_DEFS) {
+    if (line.track) {
+      for (const { pattern, starts } of line.track.trips) {
+        const length = pattern.arr[pattern.arr.length - 1];
+        for (const start of starts) list.push({ id: id++, line, pattern, start, end: start + length });
+      }
+      continue;
+    }
     const is24h = (line.cat === "highway" || line.cat === "ferry");
     const lineStart = is24h ? 4 * 3600 : (line.cat === "air" ? 6 * 3600 : (line.isShinkansen ? 6 * 3600 : 4 * 3600 + 30 * 60));
     const lineEnd = is24h ? 27 * 3600 : (line.isShinkansen ? 22 * 3600 + 30 * 60 : 24 * 3600 + 25 * 60);
@@ -190,11 +292,31 @@ function formatClock(sec) {
     .map(v => String(v).padStart(2, "0")).join(":");
 }
 
+// 直線区間の長さに合わせた進み具合（区間番号 + 区間内の割合）。短い区間だけ遅くなるのを防ぐ。
+function stationProgress(line, ratio) {
+  if (!line.legs) {
+    const pts = line.stations.map(s => [s.lng, s.lat]);
+    if (line.isLoop) pts.push(pts[0]);
+    line.legs = runningSum(pts.map((p, i) => (i ? trackDist(pts[i - 1], p) : 0)));
+  }
+  const legs = line.legs;
+  const d = ratio * legs[legs.length - 1];
+  let i = 0;
+  while (i < legs.length - 2 && legs[i + 1] <= d) i++;
+  return i + (d - legs[i]) / (legs[i + 1] - legs[i] || 1);
+}
+
 function getVehicleState(v, sec, isBus = false) {
+  if (v.pattern) return getTrackState(v, sec);
   const st = v.line.stations;
   const n = st.length;
   const segCount = v.line.isLoop ? n : n - 1;
-  const progress = Math.min(0.9999, Math.max(0, (sec - v.start) / (v.end - v.start))) * segCount;
+  const ratio = Math.min(0.9999, Math.max(0, (sec - v.start) / (v.end - v.start)));
+  let progress = ratio * segCount;
+  if (!isBus && !v.line.isLoop) {
+    progress = v.dir === 1 ? stationProgress(v.line, ratio) : segCount - stationProgress(v.line, 1 - ratio);
+    progress = Math.min(segCount - 0.0001, Math.max(0, progress));
+  }
   const seg = Math.floor(progress);
   let frac = progress - seg;
   const smooth = (v.line.cat === "air" || v.line.cat === "ferry" || v.line.cat === "highway");
@@ -237,7 +359,7 @@ function updateVisibility() {
   }
   LINE_DEFS.forEach(line => {
     const mode = catToMode(line.cat);
-    const hideBecauseReal = realRailLoaded && (mode === "rail" || mode === "shinkansen");
+    const hideBecauseReal = realRailLoaded && !line.track && (mode === "rail" || mode === "shinkansen");
     const vis = (!hideBecauseReal && modeEnabled[mode] && lineEnabled[line.id]) ? "visible" : "none";
     if (map.getLayer(`glow-${line.id}`)) map.setLayoutProperty(`glow-${line.id}`, "visibility", vis);
     if (map.getLayer(`core-${line.id}`)) map.setLayoutProperty(`core-${line.id}`, "visibility", vis);
@@ -287,6 +409,24 @@ function buildCameraButtons() {
   });
 }
 
+function creditLinks(key) {
+  return TRACK_CREDITS.map(c => {
+    const a = document.createElement("a");
+    a.href = c.url; a.target = "_blank"; a.rel = "noopener"; a.textContent = c[key];
+    return a;
+  });
+}
+
+function buildCredits() {
+  const box = document.getElementById("dataCredits");
+  if (!box) return;
+  box.replaceChildren();
+  if (TRACK_CREDITS.length === 0) return;
+  const title = document.createElement("strong");
+  title.textContent = I18N[lang].credits;
+  box.append(title, ...creditLinks(lang));
+}
+
 function updateTerminalLabels() {
   if (!map || !map.getSource("terminals")) return;
   map.getSource("terminals").setData({
@@ -319,6 +459,7 @@ function applyLang(newLang) {
   document.getElementById("toggleBtn").textContent = isPlaying ? t.pause : t.play;
   document.getElementById("tourBtn").textContent = isTouring ? t.tourOn : t.tourOff;
   document.getElementById("hintText").textContent = t.hint;
+  buildCredits();
   buildFilterUI();
   buildCameraButtons();
   updateTerminalLabels();
@@ -383,6 +524,7 @@ function setupHoverTooltip() {
       const lineId = layerId.replace("core-", "");
       const def = LINE_DEFS.find(l => l.id === lineId);
       if (def) label = lang === "ja" ? def.nameJa : def.nameEn;
+      if (def && def.track) label += ` — ${I18N[lang].source[def.track.source]}`;
     }
 
     if (!label) {
@@ -544,7 +686,12 @@ function initLayers() {
     if (line.isLoop) coords.push([line.stations[0].lng, line.stations[0].lat]);
     map.addSource(`src-${line.id}`, {
       type: "geojson",
-      data: { type: "Feature", geometry: { type: "LineString", coordinates: coords } }
+      data: {
+        type: "Feature",
+        geometry: line.track
+          ? { type: "MultiLineString", coordinates: line.track.draw }
+          : { type: "LineString", coordinates: coords }
+      }
     });
     const isAir = line.cat === "air";
     const isFerry = line.cat === "ferry";
@@ -695,6 +842,7 @@ async function boot() {
   CAMERAS = REGION.cameras || {};
   tourOrder = Object.keys(CAMERAS);
   LINE_DEFS.forEach(l => lineEnabled[l.id] = true);
+  await loadTracks();
   BUS_DEFS = buildBusDefs(REGION.airportBuses, REGION.busHubs);
 
   trains = generateSchedules();
@@ -705,11 +853,18 @@ async function boot() {
     container: "map",
     style: "https://basemaps.cartocdn.com/gl/dark-matter-gl-style/style.json",
     center: firstCam.center, zoom: firstCam.zoom, pitch: firstCam.pitch, bearing: firstCam.bearing,
-    antialias: true
+    antialias: true,
+    attributionControl: { compact: true, customAttribution: creditLinks("en").map(a => a.outerHTML) }
   });
 
   map.on("style.load", initLayers);
   map.on("load", initLayers);
+
+  // 出典は開いた状態で見せ、8秒後に右下の (i) ボタンへたたむ（動画撮影の邪魔にならないように）
+  setTimeout(() => {
+    const box = document.querySelector(".maplibregl-ctrl-attrib");
+    if (box) box.classList.remove("maplibregl-compact-show");
+  }, 8000);
 
   document.getElementById("langJa").addEventListener("click", () => applyLang("ja"));
   document.getElementById("langEn").addEventListener("click", () => applyLang("en"));
