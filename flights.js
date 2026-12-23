@@ -164,34 +164,81 @@ const FLIGHT_ATTRS = [["a_from", 3], ["a_to", 3], ["a_shape", 4]]; // a_shape: �
 const FLIGHT_FLOATS = 10;
 const FLIGHT_CORNERS = [[0, -1], [0, 1], [1, -1], [1, -1], [0, 1], [1, 1]];
 
+// 線をまとめて描く道具（航路の弧、飛行機の尾、船の航跡で共用）
+// origin は [x, y]。GPU の小数は桁が足りず拡大すると震えるので、位置はここからの差にして渡す
+function createRibbonPainter(map, gl, [ox, oy]) {
+  const program = gl.createProgram();
+  for (const [type, code] of [[gl.VERTEX_SHADER, FLIGHT_VERT], [gl.FRAGMENT_SHADER, FLIGHT_FRAG]]) {
+    const shader = gl.createShader(type);
+    gl.shaderSource(shader, code);
+    gl.compileShader(shader);
+    gl.attachShader(program, shader);
+  }
+  FLIGHT_ATTRS.forEach(([name], i) => gl.bindAttribLocation(program, i, name));
+  gl.linkProgram(program);
+  const uniforms = Object.fromEntries(["u_matrix", "u_screen", "u_lift", "u_width", "u_color", "u_opacity"].map(n => [n, gl.getUniformLocation(program, n)]));
+
+  return {
+    // a から b までの1区間を out の n 番目から書き、次の位置を返す
+    segment(out, n, a, b, width, alphaA, alphaB) {
+      for (const [end, side] of FLIGHT_CORNERS) {
+        out[n++] = a.x - ox; out[n++] = a.y - oy; out[n++] = a.z;
+        out[n++] = b.x - ox; out[n++] = b.y - oy; out[n++] = b.z;
+        out[n++] = end; out[n++] = side; out[n++] = width; out[n++] = end ? alphaB : alphaA;
+      }
+      return n;
+    },
+
+    begin(m, lift) {
+      const local = Float32Array.from(m);
+      for (let i = 0; i < 4; i++) local[12 + i] = m[i] * ox + m[4 + i] * oy + m[12 + i];
+      const ratio = map.getPixelRatio();
+      gl.useProgram(program);
+      gl.uniformMatrix4fv(uniforms.u_matrix, false, local);
+      gl.uniform2f(uniforms.u_screen, gl.drawingBufferWidth / ratio, gl.drawingBufferHeight / ratio);
+      gl.uniform1f(uniforms.u_lift, lift);
+      gl.uniform1f(uniforms.u_width, 1);
+    },
+
+    use(buffer, color, opacity) {
+      gl.uniform3fv(uniforms.u_color, color);
+      gl.uniform1f(uniforms.u_opacity, opacity);
+      gl.bindBuffer(gl.ARRAY_BUFFER, buffer);
+      let offset = 0;
+      FLIGHT_ATTRS.forEach(([, size], i) => {
+        gl.enableVertexAttribArray(i);
+        gl.vertexAttribPointer(i, size, gl.FLOAT, false, FLIGHT_FLOATS * 4, offset * 4);
+        offset += size;
+      });
+    },
+
+    end() { FLIGHT_ATTRS.forEach((_, i) => gl.disableVertexAttribArray(i)); }
+  };
+}
+
+// 画面の point にいちばん近い乗り物。FLIGHT_REACH より遠ければ null。m は直前に描いたときの行列
+function nearestMover(map, m, lift, movers, point) {
+  if (!m) return null;
+  const { clientWidth: W, clientHeight: H } = map.getCanvas();
+  let best = null, bestD = FLIGHT_REACH;
+  for (const mover of movers) {
+    const { x, y } = mover, h = mover.z * lift, w = m[3] * x + m[7] * y + m[11] * h + m[15];
+    if (w <= 0) continue;
+    const sx = ((m[0] * x + m[4] * y + m[8] * h + m[12]) / w + 1) * W / 2;
+    const sy = (1 - (m[1] * x + m[5] * y + m[9] * h + m[13]) / w) * H / 2;
+    const d = Math.hypot(sx - point.x, sy - point.y);
+    if (d < bestD) { best = mover; bestD = d; }
+  }
+  return best;
+}
+
 // 航路の線と、飛行機の尾を描くレイヤー。機体は電車と同じ createVehicleLayer が描く
 function createFlightLayer(id, flights, shown) {
-  // GPU の小数は桁が足りず拡大すると震えるので、路線の中ほどからの差にして渡す
-  const [ox, oy] = [flights.routes[0].x, flights.routes[0].y];
-  let map, gl, program, uniforms, arcs, trails, ranges, matrix = null, lift = 1;
+  let map, gl, painter, arcs, trails, ranges, matrix = null, lift = 1;
   let data = new Float32Array(0);
 
-  function segment(out, n, a, b, width, alphaA, alphaB) {
-    for (const [end, side] of FLIGHT_CORNERS) {
-      out[n++] = a.x - ox; out[n++] = a.y - oy; out[n++] = a.z;
-      out[n++] = b.x - ox; out[n++] = b.y - oy; out[n++] = b.z;
-      out[n++] = end; out[n++] = side; out[n++] = width; out[n++] = end ? alphaB : alphaA;
-    }
-    return n;
-  }
-
   function setup() {
-    program = gl.createProgram();
-    for (const [type, code] of [[gl.VERTEX_SHADER, FLIGHT_VERT], [gl.FRAGMENT_SHADER, FLIGHT_FRAG]]) {
-      const shader = gl.createShader(type);
-      gl.shaderSource(shader, code);
-      gl.compileShader(shader);
-      gl.attachShader(program, shader);
-    }
-    FLIGHT_ATTRS.forEach(([name], i) => gl.bindAttribLocation(program, i, name));
-    gl.linkProgram(program);
-    uniforms = Object.fromEntries(["u_matrix", "u_screen", "u_lift", "u_width", "u_color", "u_opacity"].map(n => [n, gl.getUniformLocation(program, n)]));
-
+    painter = createRibbonPainter(map, gl, [flights.routes[0].x, flights.routes[0].y]);
     // 便の多い航路ほど太く濃くする。路線フィルターで消せるよう、まとまりごとに並べる
     const sorted = [...flights.routes].sort((a, b) => flights.lines.indexOf(a.line) - flights.lines.indexOf(b.line));
     const out = new Float32Array(sorted.length * FLIGHT_ARC_STEPS * 6 * FLIGHT_FLOATS);
@@ -202,7 +249,7 @@ function createFlightLayer(id, flights, shown) {
       const first = n / FLIGHT_FLOATS;
       for (let i = 0; i < FLIGHT_ARC_STEPS; i++) {
         const a = flights.at(route, i / FLIGHT_ARC_STEPS, {}), b = flights.at(route, (i + 1) / FLIGHT_ARC_STEPS, {});
-        n = segment(out, n, a, b, 0.7 + 1.1 * busy, 0.25 + 0.75 * busy, 0.25 + 0.75 * busy);
+        n = painter.segment(out, n, a, b, 0.7 + 1.1 * busy, 0.25 + 0.75 * busy, 0.25 + 0.75 * busy);
       }
       const last = ranges[ranges.length - 1];
       if (last && last.line === route.line) last.count += n / FLIGHT_FLOATS - first;
@@ -212,16 +259,6 @@ function createFlightLayer(id, flights, shown) {
     gl.bindBuffer(gl.ARRAY_BUFFER, arcs);
     gl.bufferData(gl.ARRAY_BUFFER, out, gl.STATIC_DRAW);
     trails = gl.createBuffer();
-  }
-
-  function bind(buffer) {
-    gl.bindBuffer(gl.ARRAY_BUFFER, buffer);
-    let offset = 0;
-    FLIGHT_ATTRS.forEach(([, size], i) => {
-      gl.enableVertexAttribArray(i);
-      gl.vertexAttribPointer(i, size, gl.FLOAT, false, FLIGHT_FLOATS * 4, offset * 4);
-      offset += size;
-    });
   }
 
   return {
@@ -235,20 +272,9 @@ function createFlightLayer(id, flights, shown) {
 
     render(_, m) {
       matrix = m;
-      const zoom = map.getZoom();
-      lift = betweenStops(FLIGHT_LIFT, zoom);
-      const local = Float32Array.from(m);
-      for (let i = 0; i < 4; i++) local[12 + i] = m[i] * ox + m[4 + i] * oy + m[12 + i];
-      const ratio = map.getPixelRatio();
-      gl.useProgram(program);
-      gl.uniformMatrix4fv(uniforms.u_matrix, false, local);
-      gl.uniform2f(uniforms.u_screen, gl.drawingBufferWidth / ratio, gl.drawingBufferHeight / ratio);
-      gl.uniform1f(uniforms.u_lift, lift);
-      gl.uniform3fv(uniforms.u_color, rgbOf(FLIGHT_COLOR));
-
-      gl.uniform1f(uniforms.u_width, 1);
-      gl.uniform1f(uniforms.u_opacity, 0.26);
-      bind(arcs);
+      lift = betweenStops(FLIGHT_LIFT, map.getZoom());
+      painter.begin(m, lift);
+      painter.use(arcs, rgbOf(FLIGHT_COLOR), 0.26);
       for (const { line, first, count } of ranges) if (shown(line)) gl.drawArrays(gl.TRIANGLES, first, count);
 
       const size = flights.planes.length * FLIGHT_TRAIL_STEPS * 6 * FLIGHT_FLOATS;
@@ -256,17 +282,15 @@ function createFlightLayer(id, flights, shown) {
       let n = 0;
       for (const { trail } of flights.planes) {
         for (let i = 0; i + 1 < trail.length; i++) {
-          n = segment(data, n, trail[i], trail[i + 1], 1.8, (1 - i / FLIGHT_TRAIL_STEPS) ** 1.5, (1 - (i + 1) / FLIGHT_TRAIL_STEPS) ** 1.5);
+          n = painter.segment(data, n, trail[i], trail[i + 1], 1.8, (1 - i / FLIGHT_TRAIL_STEPS) ** 1.5, (1 - (i + 1) / FLIGHT_TRAIL_STEPS) ** 1.5);
         }
       }
       if (n) {
-        gl.uniform3f(uniforms.u_color, 0.73, 0.9, 1);
-        gl.uniform1f(uniforms.u_opacity, 0.75);
-        bind(trails);
+        painter.use(trails, [0.73, 0.9, 1], 0.75);
         gl.bufferData(gl.ARRAY_BUFFER, data.subarray(0, n), gl.DYNAMIC_DRAW);
         gl.drawArrays(gl.TRIANGLES, 0, n / FLIGHT_FLOATS);
       }
-      FLIGHT_ATTRS.forEach((_, i) => gl.disableVertexAttribArray(i));
+      painter.end();
     },
 
     // 機体を createVehicleLayer の形式にして返す
@@ -279,18 +303,8 @@ function createFlightLayer(id, flights, shown) {
 
     // 画面の point の近くを飛んでいる機体の航路。なければ null
     nearest(point) {
-      if (!matrix) return null;
-      const m = matrix, { clientWidth: W, clientHeight: H } = map.getCanvas();
-      let best = null, bestD = FLIGHT_REACH;
-      for (const { route, x, y, z } of flights.planes) {
-        const h = z * lift, w = m[3] * x + m[7] * y + m[11] * h + m[15];
-        if (w <= 0) continue;
-        const sx = ((m[0] * x + m[4] * y + m[8] * h + m[12]) / w + 1) * W / 2;
-        const sy = (1 - (m[1] * x + m[5] * y + m[9] * h + m[13]) / w) * H / 2;
-        const d = Math.hypot(sx - point.x, sy - point.y);
-        if (d < bestD) { best = route; bestD = d; }
-      }
-      return best;
+      const plane = nearestMover(map, matrix, lift, flights.planes, point);
+      return plane && plane.route;
     }
   };
 }

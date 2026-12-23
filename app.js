@@ -11,6 +11,7 @@ const I18N = {
     terms: "About & terms of use",
     vehicle: (model, cars) => `Typical train: ${model}, ${cars} cars`,
     flight: (daily, minutes) => `About ${daily} flight${daily === 1 ? "" : "s"} a day, ${minutes} min`,
+    sailing: (daily, minutes) => `${daily >= 1 ? `${Math.round(daily)} sailing${daily < 1.5 ? "" : "s"} a day` : `${Math.max(1, Math.round(daily * 7))} sailings a week`}, ${minutes < 60 ? `${minutes} min` : `${Math.floor(minutes / 60)} h ${minutes % 60} min`}`,
     cats: {
       shinkansen: "Shinkansen", jr: "JR", private: "Private Rail",
       subway: "Subway / AGT", air: "Domestic Flights", ferry: "Ferries / Sea", highway: "Highways"
@@ -27,6 +28,7 @@ const I18N = {
     terms: "ご利用にあたって",
     vehicle: (model, cars) => `主な車両: ${model}・${cars}両`,
     flight: (daily, minutes) => `1日およそ${daily}便・約${minutes}分`,
+    sailing: (daily, minutes) => `${daily >= 1 ? `1日${Math.round(daily)}便` : `週${Math.max(1, Math.round(daily * 7))}便`}・約${minutes < 60 ? `${minutes}分` : `${Math.floor(minutes / 60)}時間${minutes % 60 ? `${minutes % 60}分` : ""}`}`,
     cats: {
       shinkansen: "新幹線", jr: "JR", private: "大手私鉄",
       subway: "地下鉄・新交通", air: "国内線フライト", ferry: "フェリー・航路", highway: "高速道路"
@@ -68,6 +70,8 @@ let busFleet = null;  // 本物の道順で走るバス（buses.js）。なけ�
 let busLayer = null;
 let flights = null;   // 国内線の飛行機（flights.js）
 let flightLayer = null;
+let ferries = null;   // フェリーと旅客船（ferries.js）。なければ従来の点で動かす
+let ferryLayer = null;
 let trainLens = null; // 電車の拡大メガネ（lens.js）
 const TRAIN_DETAIL_ZOOM = 13; // これ以上寄ると2両の細かい絵になる
 
@@ -259,7 +263,7 @@ function generateSchedules() {
   const list = [];
   let id = 1;
   for (const line of LINE_DEFS) {
-    if (line.cat === "air") continue; // 飛行機は flights.js が動かす
+    if (line.cat === "air" || (ferries && line.cat === "ferry")) continue; // flights.js と ferries.js が動かす
     if (line.track) {
       for (const run of trackRuns(line)) list.push({ id: id++, ...run });
       continue;
@@ -384,6 +388,9 @@ function updateVisibility() {
   ["airport-dots", "airport-labels"].forEach(id => {
     if (map.getLayer(id)) map.setLayoutProperty(id, "visibility", modeEnabled.air ? "visible" : "none");
   });
+  if (map.getLayer("ferry-lines")) {
+    map.setFilter("ferry-lines", ["in", ["get", "line"], ["literal", ferries.lines.filter(isShown).map(l => l.id)]]);
+  }
   LINE_DEFS.forEach(line => {
     const mode = catToMode(line.cat);
     const hideBecauseReal = realRailLoaded && !line.track && (mode === "rail" || mode === "shinkansen");
@@ -559,28 +566,37 @@ function setupHoverTooltip() {
     LINE_DEFS.forEach(line => {
       if (map.getLayer(`core-${line.id}`)) hoverLayers.push(`core-${line.id}`);
     });
+    if (map.getLayer("ferry-lines")) hoverLayers.push("ferry-lines");
     const flight = flightLayer && flightLayer.nearest(e.point);
-    if (hoverLayers.length === 0 && !flight) return;
+    const ship = !flight && ferryLayer ? ferryLayer.nearest(e.point) : null;
+    if (hoverLayers.length === 0 && !flight && !ship) return;
 
     const bbox = [
       [e.point.x - 8, e.point.y - 8],
       [e.point.x + 8, e.point.y + 8]
     ];
-    const features = flight ? [] : map.queryRenderedFeatures(bbox, { layers: hoverLayers });
+    const features = flight || ship ? [] : map.queryRenderedFeatures(bbox, { layers: hoverLayers });
 
-    if (!flight && features.length === 0) {
+    if (!flight && !ship && features.length === 0) {
       tooltip.style.display = "none";
       map.getCanvas().style.cursor = "";
       return;
     }
 
     const f = features[0];
-    const layerId = flight ? "" : f.layer.id;
+    const layerId = flight || ship ? "" : f.layer.id;
     let label = "";
 
     if (flight) {
       const name = airport => airport[lang === "ja" ? 0 : 1];
       label = `${name(flight.from)} → ${name(flight.to)}\n${I18N[lang].flight(flight.daily, flight.minutes)}`;
+    } else if (ship || layerId === "ferry-lines") {
+      // 船を指したら進む向きに、航路の線を指したら「A ⇔ B」と出す
+      const route = ship ? ship.route : ferries.routes[f.properties.route];
+      const names = route.ports.map(port => port[lang === "ja" ? 0 : 1]);
+      if (ship && ship.dir === -1) names.reverse();
+      const operator = route.operator[lang === "ja" ? 0 : 1];
+      label = `${names.join(ship ? " → " : " ⇔ ")}\n${operator}\n${I18N[lang].sailing(route.daily, route.minutes)}`;
     } else if (layerId === "real-rail-core" || layerId === "real-shinkansen-core") {
       const p = f.properties || {};
       const routeName = p.N02_003 || "";
@@ -754,7 +770,7 @@ function initLayers() {
     });
   }
 
-  const images = flights ? planeImages() : {};
+  const images = { ...(flights ? planeImages() : {}), ...(ferries ? shipImages() : {}) };
 
   map.addSource("bus-web", {
     type: "geojson",
@@ -772,7 +788,7 @@ function initLayers() {
   });
 
   LINE_DEFS.forEach(line => {
-    if (line.cat === "air") return;
+    if (line.cat === "air" || (ferries && line.cat === "ferry")) return;
     if (isTrainLine(line)) {
       const livery = trainLivery(currentRegion, line);
       images[`train-${line.id}`] = createTrainImage(livery, { glow: line.color });
@@ -810,6 +826,21 @@ function initLayers() {
       }
     });
   });
+
+  if (ferries) {
+    map.addSource("ferry-lines", { type: "geojson", data: ferryLines(ferries) });
+    map.addLayer({
+      id: "ferry-lines", type: "line", source: "ferry-lines",
+      paint: {
+        "line-color": FERRY_COLOR,
+        "line-width": ["interpolate", ["linear"], ["zoom"], 4, 0.8, 8, 1.3, 12, 1.8],
+        "line-opacity": ["+", 0.34, ["*", 0.26, ["get", "busy"]]],
+        "line-dasharray": [2, 2]
+      }
+    });
+    ferryLayer = createFerryLayer("ferry-wakes", ferries);
+    map.addLayer(ferryLayer);
+  }
 
   if (flights) {
     flightLayer = createFlightLayer("flights", flights, isShown);
@@ -982,6 +1013,13 @@ function animate(now) {
     if (flightLayer) sprites.push(...flightLayer.sprites());
   }
 
+  if (ferries) {
+    const { lat } = map.getCenter(); // 画面中央での1pxぶんの距離
+    ferries.update(currentSec, isShown, 40075017 * Math.cos(lat * Math.PI / 180) / (512 * 2 ** map.getZoom()));
+    active += ferries.ships.length;
+    if (ferryLayer) sprites.push(...ferryLayer.sprites());
+  }
+
   if (vehicleLayer) {
     vehicleLayer.dots = [...glows, ...cores, ...carGlows, ...carCores];
     vehicleLayer.sprites = sprites;
@@ -1027,8 +1065,15 @@ async function boot() {
   tourOrder = Object.keys(CAMERAS);
   const busFiles = (REGION.busRuns || []).map(loadBuses);
   const flightsRequest = REGION.flights ? loadFlights(REGION.flights) : null;
+  const ferriesRequest = REGION.ferries ? loadFerries(REGION.ferries) : null;
   await loadTracks(tracksRequest);
   flights = await flightsRequest;
+  ferries = await ferriesRequest;
+  if (ferries) {
+    LINE_DEFS = LINE_DEFS.filter(l => l.cat !== "ferry"); // 読めたときは、おおまかな線の航路と入れ替える
+    LINE_DEFS.push(...ferries.lines);
+    TRACK_CREDITS.push(...ferries.credits);
+  }
   if (flights) {
     LINE_DEFS.push(...flights.lines);
     TRACK_CREDITS.push(...flights.credits);
