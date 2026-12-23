@@ -196,7 +196,7 @@ function runProgress(u, total, ramp) {
 const isTrainLine = line => line.cat !== "air" && line.cat !== "ferry" && line.cat !== "highway";
 
 // 電車の絵の大きさ。引いた画面では1両だけの小さな絵、寄ると2両の細かい絵に切り替える
-const TRAIN_SIZES = [[5, 0.28], [9, 0.2], [10, 0.24], [11, 0.32], [12, 0.39], [TRAIN_DETAIL_ZOOM, 0.42], [14, 0.55], [16, 1]];
+const TRAIN_SIZES = [[5, 0.22], [9, 0.16], [10, 0.18], [12, 0.24], [TRAIN_DETAIL_ZOOM, 0.25], [15, 0.3], [18, 0.5]];
 function trainSpriteStyle(zoom) {
   let i = 1;
   while (i < TRAIN_SIZES.length - 1 && TRAIN_SIZES[i][0] < zoom) i++;
