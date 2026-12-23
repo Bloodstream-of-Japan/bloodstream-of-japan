@@ -720,8 +720,8 @@ async function loadRealRailGeoJSON() {
 // 線路を太く淡く描く地域の設定。幅は [ズーム, px]。載っていない地域は細く濃い線のまま
 const SOFT_RAIL_LOOK = {
   tokyo: {
-    width: [[9, 3], [12, 4.5], [15, 7]], opacity: 0.24,
-    glowWidth: [[9, 6], [12, 9], [15, 13]], glowOpacity: 0.05
+    width: [[9, 2.2], [12, 3.2], [15, 5]], opacity: 0.24,
+    glowWidth: [[9, 5], [12, 7], [15, 10]], glowOpacity: 0.05
   }
 };
 
