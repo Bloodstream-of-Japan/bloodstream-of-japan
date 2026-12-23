@@ -266,6 +266,7 @@ def trips_from_counts(counts):
 class Line:
     def __init__(self, source):
         self.source = source
+        self.draw_tol = 35  # 線を描くとき、これくらい近い線路は1本にまとめる(m)
         self.shapes, self.patterns, self.trips, self.key = [], [], collections.defaultdict(list), {}
 
     def add(self, pat, start):
@@ -275,7 +276,7 @@ class Line:
             self.patterns.append(pat)
         self.trips[self.key[k]].append(round(start))
 
-    def draw_parts(self, tol=35):
+    def draw_parts(self):
         """重なる線路を1回だけ描くための範囲 [形, 始点番号, 終点番号]。"""
         cell = 0.0006
         seen = collections.defaultdict(list)
@@ -290,7 +291,7 @@ class Line:
                 hit = 0
                 for q in pts:
                     x, y = int(q[0] / cell), int(q[1] / cell)
-                    hit += any(dist(q, z) < tol + 35 for i in (-1, 0, 1) for j in (-1, 0, 1)
+                    hit += any(dist(q, z) < self.draw_tol + 35 for i in (-1, 0, 1) for j in (-1, 0, 1)
                                for z in seen.get((x + i, y + j), ()))
                 new.append((hit * 2 < n, pts))
             i = 0
@@ -325,9 +326,9 @@ class Line:
                 "draw": self.draw_parts(), "paths": paths, "patterns": pats, "trips": trips}
 
 
-def write(region, credits, lines):
-    os.makedirs(OUT, exist_ok=True)
-    path = os.path.join(OUT, region + ".json")
+def write(region, credits, lines, out=OUT):
+    os.makedirs(out, exist_ok=True)
+    path = os.path.join(out, region + ".json")
     with open(path, "w", encoding="utf-8") as f:
         f.write('{"credits":' + json.dumps(credits, ensure_ascii=False, separators=(",", ":")) + ',\n"lines":{\n')
         f.write(",\n".join(json.dumps(k) + ":" + json.dumps(v.dump(), separators=(",", ":")) for k, v in lines.items()))

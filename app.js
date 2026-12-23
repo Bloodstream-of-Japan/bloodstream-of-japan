@@ -43,7 +43,7 @@ let BUS_DEFS = [];
 let TERMINALS = [];
 let CAMERAS = {};
 let tourOrder = [];
-let TRACK_CREDITS = [];
+const TRACK_CREDITS = [];
 
 const modeEnabled = { shinkansen: true, rail: true, bus: true, air: true, ferry: true, highway: true };
 const lineEnabled = {};
@@ -142,30 +142,49 @@ function runningSum(deltas) {
   return deltas.map(d => (sum += d));
 }
 
+// ファイルを小さくするために差分で書かれた値を、走らせられる形に戻す
+function unpackTrack(raw) {
+  const shapes = raw.shapes.map(path => {
+    const cum = [0];
+    for (let i = 1; i < path.length; i++) cum.push(cum[i - 1] + trackDist(path[i - 1], path[i]));
+    return { path, cum };
+  });
+  const paths = raw.paths.map(([shape, stops]) => ({ shape: shapes[shape], stops: runningSum(stops) }));
+  const patterns = raw.patterns.map(([p, times, waits]) => {
+    const arr = runningSum(times);
+    return { shape: paths[p].shape, stops: paths[p].stops, arr, dep: waits ? arr.map((t, i) => t + waits[i]) : arr };
+  });
+  return {
+    draw: raw.draw.map(([shape, from, to]) => shapes[shape].path.slice(from, to + 1)),
+    patterns,
+    trips: raw.trips.map(([p, ...starts]) => ({ pattern: patterns[p], starts: runningSum(starts) }))
+  };
+}
+
+// 本物の道順と時刻表で走るバス（data/buses/*.json、tools/buses.py で作る）
+async function loadBuses(url) {
+  try {
+    const res = await fetch(url);
+    if (!res.ok) return [];
+    const data = await res.json();
+    TRACK_CREDITS.push(...(data.credits || []));
+    return Object.entries(data.lines).map(([id, raw]) => ({ id, isBus: true, track: unpackTrack(raw) }));
+  } catch (err) {
+    console.warn("Bus data load skipped:", err);
+    return [];
+  }
+}
+
 async function loadTracks(request) {
   try {
     const res = await request;
     if (!res.ok) return;
     const data = await res.json();
-    TRACK_CREDITS = data.credits || [];
+    TRACK_CREDITS.unshift(...(data.credits || [])); // 線路の出典を先頭に置く
     LINE_DEFS.forEach(line => {
       const raw = data.lines[line.id];
       if (!raw) return;
-      const shapes = raw.shapes.map(path => {
-        const cum = [0];
-        for (let i = 1; i < path.length; i++) cum.push(cum[i - 1] + trackDist(path[i - 1], path[i]));
-        return { path, cum };
-      });
-      const paths = raw.paths.map(([shape, stops]) => ({ shape: shapes[shape], stops: runningSum(stops) }));
-      const patterns = raw.patterns.map(([p, times, waits]) => {
-        const arr = runningSum(times);
-        return { shape: paths[p].shape, stops: paths[p].stops, arr, dep: waits ? arr.map((t, i) => t + waits[i]) : arr };
-      });
-      line.track = {
-        draw: raw.draw.map(([shape, from, to]) => shapes[shape].path.slice(from, to + 1)),
-        patterns,
-        trips: raw.trips.map(([p, ...starts]) => ({ pattern: patterns[p], starts: runningSum(starts) }))
-      };
+      line.track = unpackTrack(raw);
     });
   } catch (err) {
     console.warn("Track data load skipped:", err);
@@ -207,7 +226,15 @@ function trainSpriteStyle(zoom) {
     : { size, suffix: "", pixelRatio: TRAIN_IMAGE_RATIO };
 }
 
+// 本物の道順で走るバスの点。都心に集まるので、引いた画面では小さく薄くして電車の邪魔をしない
+function busDotStyle(zoom) {
+  const near = Math.min(1, Math.max(0, (zoom - 9.5) / 3));   // 9.5〜12.5
+  const close = Math.min(1, Math.max(0, (zoom - 13) / 2));   // 13〜15
+  return { radius: 0.7 + 0.5 * near + 0.8 * close, glow: 0.05 + 0.23 * near, opacity: 0.4 + 0.5 * near };
+}
+
 const TRACK_SIDE_M = 12; // 上下線をわずかに左右へ分ける幅
+const ROAD_SIDE_M = 5;   // バスは道路の中なので狭くする
 function getTrackState(v, sec) {
   const { shape, stops, arr, dep } = v.pattern;
   const t = sec - v.start;
@@ -216,8 +243,8 @@ function getTrackState(v, sec) {
   while (i < last - 1 && arr[i + 1] <= t) i++;
   let end = arr[i + 1];
   // 着発が同じ分で書かれた時刻表では、発車時刻の少し前に着いて停車する
-  if (i + 1 < last && dep[i + 1] === end) end -= Math.min(20, (end - dep[i]) * 0.25);
-  const p = runProgress(t - dep[i], end - dep[i], v.line.isShinkansen ? 150 : 30);
+  if (i + 1 < last && dep[i + 1] === end) end -= v.line.isBus ? Math.min(10, (end - dep[i]) * 0.15) : Math.min(20, (end - dep[i]) * 0.25);
+  const p = runProgress(t - dep[i], end - dep[i], v.line.isBus ? 10 : v.line.isShinkansen ? 150 : 30);
   const d = stops[i] + (stops[i + 1] - stops[i]) * p;
   const dir = stops[last] >= stops[0] ? 1 : -1;
   const at = pointOnShape(shape, d);
@@ -225,11 +252,18 @@ function getTrackState(v, sec) {
   const cos = Math.cos((at[1] * Math.PI) / 180);
   const dx = (b[0] - a[0]) * cos, dy = b[1] - a[1];
   const len = Math.hypot(dx, dy) || 1;
-  const side = (currentRegion === "ny" ? -1 : 1) * TRACK_SIDE_M / 111195; // 日英は左側、米国は右側通行
+  const side = (currentRegion === "ny" ? -1 : 1) * (v.line.isBus ? ROAD_SIDE_M : TRACK_SIDE_M) / 111195; // 日英は左側、米国は右側通行
   return {
     coords: [at[0] - (dy / len) * side / cos, at[1] + (dx / len) * side],
     bearing: (Math.atan2(dx, dy) * 180) / Math.PI
   };
+}
+
+function trackRuns(line) {
+  return line.track.trips.flatMap(({ pattern, starts }) => {
+    const length = pattern.arr[pattern.arr.length - 1];
+    return starts.map(start => ({ line, pattern, start, end: start + length }));
+  });
 }
 
 function generateSchedules() {
@@ -237,10 +271,7 @@ function generateSchedules() {
   let id = 1;
   for (const line of LINE_DEFS) {
     if (line.track) {
-      for (const { pattern, starts } of line.track.trips) {
-        const length = pattern.arr[pattern.arr.length - 1];
-        for (const start of starts) list.push({ id: id++, line, pattern, start, end: start + length });
-      }
+      for (const run of trackRuns(line)) list.push({ id: id++, ...run });
       continue;
     }
     const is24h = (line.cat === "highway" || line.cat === "ferry");
@@ -271,6 +302,10 @@ function generateBusSchedules() {
   const list = [];
   let id = 1;
   for (const bus of BUS_DEFS) {
+    if (bus.track) {
+      for (const run of trackRuns(bus)) list.push({ id: id++, ...run });
+      continue;
+    }
     const lineStart = bus.nightService ? 4 * 3600 : 5 * 3600 + 15 * 60;
     const lineEnd = bus.nightService ? 27 * 3600 : 23 * 3600 + 45 * 60;
     for (const dir of [1, -1]) {
@@ -709,13 +744,20 @@ function initLayers() {
       type: "FeatureCollection",
       features: BUS_DEFS.map(b => ({
         type: "Feature",
-        geometry: { type: "LineString", coordinates: b.stations.map(s => [s.lng, s.lat]) }
+        properties: { real: !!b.track },
+        geometry: b.track
+          ? { type: "MultiLineString", coordinates: b.track.draw }
+          : { type: "LineString", coordinates: b.stations.map(s => [s.lng, s.lat]) }
       }))
     }
   });
   map.addLayer({
     id: "bus-web-lines", type: "line", source: "bus-web",
-    paint: { "line-color": "#e2e8f0", "line-width": 0.6, "line-opacity": 0.12 }
+    paint: {
+      "line-color": ["case", ["get", "real"], "#86efac", "#e2e8f0"],
+      "line-width": ["case", ["get", "real"], 0.8, 0.6],
+      "line-opacity": ["case", ["get", "real"], 0.3, 0.12]
+    }
   });
 
   LINE_DEFS.forEach(line => {
@@ -861,11 +903,13 @@ function animate(now) {
     list.push({ x: mercX(lng), y: mercY(lat), color, radius, blur, opacity, stroke, strokeColor: "#ffffff", strokeOpacity: 1 });
 
   if (modeEnabled.bus) {
+    const real = busDotStyle(map.getZoom());
     for (const bus of buses) {
       if (currentSec < bus.start || currentSec > bus.end) continue;
       const { coords } = getVehicleState(bus, currentSec, true);
-      dot(glows, coords, "#ffffff", 3, 0.9, 0.28);
-      dot(cores, coords, "#ffffff", 1.2, 0, 0.9);
+      const { radius, glow, opacity } = bus.line.isBus ? real : { radius: 1.2, glow: 0.28, opacity: 0.9 };
+      dot(glows, coords, "#ffffff", radius * 2.5, 0.9, glow);
+      dot(cores, coords, "#ffffff", radius, 0, opacity);
       active++;
     }
   }
@@ -929,8 +973,9 @@ async function boot() {
   CAMERAS = REGION.cameras || {};
   tourOrder = Object.keys(CAMERAS);
   LINE_DEFS.forEach(l => lineEnabled[l.id] = true);
+  const busesRequest = REGION.busRuns ? loadBuses(REGION.busRuns) : null;
   await loadTracks(tracksRequest);
-  BUS_DEFS = buildBusDefs(REGION.airportBuses, REGION.busHubs);
+  BUS_DEFS = busesRequest ? await busesRequest : buildBusDefs(REGION.airportBuses, REGION.busHubs);
 
   trains = generateSchedules();
   buses = generateBusSchedules();
