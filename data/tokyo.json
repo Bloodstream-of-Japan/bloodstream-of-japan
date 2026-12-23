@@ -23,7 +23,7 @@
     { "id": "hnd",       "nameEn": "HANEDA",    "nameJa": "羽田空港", "lat": 35.5494, "lng": 139.7798 },
     { "id": "nrt",       "nameEn": "NARITA",    "nameJa": "成田空港", "lat": 35.7720, "lng": 140.3929 }
   ],
-  "busRuns": "./data/buses/tokyo.json",
+  "busRuns": ["./data/buses/tokyo.json", "./data/buses/tokyo-more.json"],
   "lines": [
     { "id": "tokaido_shinkansen", "cat": "shinkansen", "nameEn": "Tokaido Shinkansen", "nameJa": "東海道新幹線", "color": "#0ea5e9", "isShinkansen": true, "tripSec": 1800, "rushHeadway": 240, "dayHeadway": 360,
       "stations": [{ "lat": 35.6812, "lng": 139.7671 }, { "lat": 35.6285, "lng": 139.7388 }, { "lat": 35.5070, "lng": 139.6170 }, { "lat": 35.2560, "lng": 139.1550 }] },

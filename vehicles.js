@@ -218,3 +218,75 @@ function createVehicleLayer(id, images = {}, spriteStyle = null) {
     }
   };
 }
+
+// ===== 小さなバスの点を何千台もまとめて描くレイヤー =====
+// 1台につき位置を2つの数だけ渡し、画面のどこに置くかと、丸い形の計算は GPU に任せる。
+//   layer.fleet（buses.js）の positions と count を読んで描く。style は { radius, glow, opacity }
+const BUS_VERT = `
+attribute vec2 a_offset; uniform mat4 u_matrix; uniform float u_size; uniform float u_camera;
+void main() { gl_Position = u_matrix * vec4(a_offset, 0.0, 1.0); gl_PointSize = u_size * u_camera / gl_Position.w; }`;
+const BUS_FRAG = `
+precision mediump float;
+uniform float u_glow; uniform float u_opacity; uniform float u_core;
+void main() {
+  float len = length(gl_PointCoord - 0.5) * 2.0;
+  float glow = (1.0 - smoothstep(0.1, 1.0, len)) * u_glow;
+  float core = (1.0 - smoothstep(u_core * 0.7, u_core * 1.15, len)) * u_opacity;
+  gl_FragColor = vec4(core + glow * (1.0 - core));
+}`;
+
+function createBusLayer(id, fleet, styleAt) {
+  let map, gl, program, buffer, at, uniforms, data = new Float32Array(0);
+
+  function setup() {
+    program = gl.createProgram();
+    for (const [type, code] of [[gl.VERTEX_SHADER, BUS_VERT], [gl.FRAGMENT_SHADER, BUS_FRAG]]) {
+      const shader = gl.createShader(type);
+      gl.shaderSource(shader, code);
+      gl.compileShader(shader);
+      gl.attachShader(program, shader);
+    }
+    gl.linkProgram(program);
+    buffer = gl.createBuffer();
+    at = gl.getAttribLocation(program, "a_offset");
+    uniforms = Object.fromEntries(["u_matrix", "u_size", "u_camera", "u_glow", "u_opacity", "u_core"].map(n => [n, gl.getUniformLocation(program, n)]));
+  }
+
+  return {
+    id, type: "custom", renderingMode: "2d", visible: true,
+
+    onAdd(m, context) {
+      map = m; gl = context;
+      setup();
+      map.on("webglcontextrestored", setup);
+    },
+
+    render(_, m) {
+      const n = fleet.count;
+      if (!this.visible || n === 0) return;
+      // GPU の小数は桁が足りず拡大すると震えるので、画面の中心からの差にして渡す
+      const { lng, lat } = map.getCenter(), cx = mercX(lng), cy = mercY(lat);
+      if (data.length < n * 2) data = new Float32Array(Math.ceil(n * 2.6));
+      for (let i = 0; i < n * 2; i += 2) {
+        data[i] = fleet.positions[i] - cx;
+        data[i + 1] = fleet.positions[i + 1] - cy;
+      }
+      const matrix = Float32Array.from(m);
+      for (let i = 0; i < 4; i++) matrix[12 + i] = m[i] * cx + m[4 + i] * cy + m[12 + i];
+      const { radius, glow, opacity } = styleAt(map.getZoom());
+      gl.useProgram(program);
+      gl.uniformMatrix4fv(uniforms.u_matrix, false, matrix);
+      gl.uniform1f(uniforms.u_size, radius * 5 * map.getPixelRatio()); // 光の直径は点の2.5倍
+      gl.uniform1f(uniforms.u_camera, matrix[15]);
+      gl.uniform1f(uniforms.u_glow, glow);
+      gl.uniform1f(uniforms.u_opacity, opacity);
+      gl.uniform1f(uniforms.u_core, 0.4);
+      gl.bindBuffer(gl.ARRAY_BUFFER, buffer);
+      gl.bufferData(gl.ARRAY_BUFFER, data.subarray(0, n * 2), gl.DYNAMIC_DRAW);
+      gl.enableVertexAttribArray(at);
+      gl.vertexAttribPointer(at, 2, gl.FLOAT, false, 0, 0);
+      gl.drawArrays(gl.POINTS, 0, n);
+      gl.disableVertexAttribArray(at);
+    }
+  };
+}
