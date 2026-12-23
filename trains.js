@@ -500,7 +500,7 @@ function drawFootGlow(ctx, color, width, simple) {
 }
 
 // 地図に登録する画像を作る。simple は遠くから見る用の1両だけの絵。
-function createTrainImage(livery, { left = false, simple = false, glow = null } = {}) {
+function createTrainImage(livery, { simple = false, glow = null } = {}) {
   const cars = simple ? 1 : 2;
   const scale = simple ? 1 : TRAIN_IMAGE_RATIO;
   const c = document.createElement("canvas");
@@ -508,7 +508,6 @@ function createTrainImage(livery, { left = false, simple = false, glow = null } 
   c.height = (CAR_H + 4 + CAR_PAD * 2) * scale;
   const ctx = c.getContext("2d");
   ctx.scale(scale, scale);
-  if (left) { ctx.translate(c.width / scale, 0); ctx.scale(-1, 1); }
   if (glow) drawFootGlow(ctx, glow, c.width / scale, simple);
   if (!simple) drawCar(ctx, CAR_PAD, CAR_PAD, livery, { flip: true, tail: true });
   drawCar(ctx, CAR_PAD + (cars - 1) * (CAR_W + 1), CAR_PAD, livery, { simple });

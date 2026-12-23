@@ -60,6 +60,8 @@ let lastTime = performance.now();
 let layersReady = false;
 let realRailLoaded = false;
 let map = null;
+let pulseLayer = null; // 主要駅の波紋（vehicles.js）
+let vehicleLayer = null; // 乗り物を描くレイヤー（vehicles.js）
 const TRAIN_DETAIL_ZOOM = 13; // これ以上寄ると2両の細かい絵になる
 
 function catToMode(cat) {
@@ -139,9 +141,9 @@ function runningSum(deltas) {
   return deltas.map(d => (sum += d));
 }
 
-async function loadTracks() {
+async function loadTracks(request) {
   try {
-    const res = await fetch(`./data/tracks/${currentRegion}.json`);
+    const res = await request;
     if (!res.ok) return;
     const data = await res.json();
     TRACK_CREDITS = data.credits || [];
@@ -193,26 +195,16 @@ function runProgress(u, total, ramp) {
 
 const isTrainLine = line => line.cat !== "air" && line.cat !== "ferry" && line.cat !== "highway";
 
-// 電車の絵は横から見た姿なので、画面上の線路の角度に合わせて回す。
-// 左へ進むときは左向きの絵を使い、上下が逆さにならないようにする。
-function trainIconProps(train, state) {
-  const k = Math.PI / 180, step = 0.002;
-  const [lng, lat] = state.coords;
-  const here = map.project(state.coords);
-  const ahead = map.project([
-    lng + (Math.sin(state.bearing * k) * step) / Math.cos(lat * k),
-    lat + Math.cos(state.bearing * k) * step
-  ]);
-  const dx = ahead.x - here.x, dy = ahead.y - here.y;
-  const len = Math.hypot(dx, dy) || 1;
-  // 真上・真下に近い向きでは、直前の左右を保ってちらつきを防ぐ
-  if (train.left === undefined || Math.abs(dx) / len > 0.12) train.left = dx < 0;
-  const angle = Math.atan2(dy, dx) / k;
-  return {
-    color: train.line.color,
-    icon: `train-${train.line.id}-${train.left ? "left" : "right"}`,
-    rotate: train.left ? angle + 180 : angle
-  };
+// 電車の絵の大きさ。引いた画面では1両だけの小さな絵、寄ると2両の細かい絵に切り替える
+const TRAIN_SIZES = [[5, 0.28], [9, 0.2], [10, 0.24], [11, 0.32], [12, 0.39], [TRAIN_DETAIL_ZOOM, 0.42], [14, 0.55], [16, 1]];
+function trainSpriteStyle(zoom) {
+  let i = 1;
+  while (i < TRAIN_SIZES.length - 1 && TRAIN_SIZES[i][0] < zoom) i++;
+  const [z0, a] = TRAIN_SIZES[i - 1], [z1, b] = TRAIN_SIZES[i];
+  const size = a + (b - a) * Math.min(1, Math.max(0, (zoom - z0) / (z1 - z0)));
+  return zoom < TRAIN_DETAIL_ZOOM
+    ? { size, suffix: "-far", pixelRatio: 1 }
+    : { size, suffix: "", pixelRatio: TRAIN_IMAGE_RATIO };
 }
 
 const TRACK_SIDE_M = 12; // 上下線をわずかに左右へ分ける幅
@@ -586,7 +578,7 @@ async function loadRealRailGeoJSON() {
     });
 
     // 在来線・私鉄・地下鉄・第三セクター（国土数値情報 N02_002: 2=JR, 3=公営, 4=民営, 5=三セク）
-    const beforeId = map.getLayer("buses-glow") ? "buses-glow" : undefined;
+    const beforeId = map.getLayer("vehicles") ? "vehicles" : undefined;
     map.addLayer({
       id: "real-rail-glow",
       type: "line",
@@ -678,7 +670,7 @@ function initLayers() {
     });
   }
 
-  map.addImage("plane-icon", createPlaneImage("#38bdf8"));
+  const images = { "plane-icon": createPlaneImage("#38bdf8") };
 
   map.addSource("bus-web", {
     type: "geojson",
@@ -698,11 +690,8 @@ function initLayers() {
   LINE_DEFS.forEach(line => {
     if (isTrainLine(line)) {
       const livery = trainLivery(currentRegion, line);
-      for (const side of ["left", "right"]) {
-        const left = side === "left";
-        map.addImage(`train-${line.id}-${side}`, createTrainImage(livery, { left, glow: line.color }), { pixelRatio: TRAIN_IMAGE_RATIO });
-        map.addImage(`train-${line.id}-${side}-far`, createTrainImage(livery, { left, glow: line.color, simple: true }));
-      }
+      images[`train-${line.id}`] = createTrainImage(livery, { glow: line.color });
+      images[`train-${line.id}-far`] = createTrainImage(livery, { glow: line.color, simple: true });
     }
     const coords = line.stations.map(s => [s.lng, s.lat]);
     if (line.isLoop) coords.push([line.stations[0].lng, line.stations[0].lat]);
@@ -734,45 +723,16 @@ function initLayers() {
 
   map.addSource("terminals", { type: "geojson", data: { type: "FeatureCollection", features: [] } });
   updateTerminalLabels();
-  map.addLayer({
-    id: "terminal-pulse", type: "circle", source: "terminals", minzoom: currentRegion === "japan" ? 4.5 : 9.8,
-    paint: { "circle-radius": 18, "circle-color": "#38bdf8", "circle-opacity": 0.18, "circle-stroke-color": "#7dd3fc", "circle-stroke-width": 1.2, "circle-stroke-opacity": 0.5 }
-  });
+  pulseLayer = createVehicleLayer("terminal-pulse");
+  map.addLayer(pulseLayer);
   map.addLayer({
     id: "terminal-labels", type: "symbol", source: "terminals", minzoom: currentRegion === "japan" ? 4.5 : 10.6,
     layout: { "text-field": ["get", "label"], "text-size": 11, "text-offset": [0, -1.6], "text-anchor": "bottom" },
     paint: { "text-color": "#f8fafc", "text-halo-color": "#04070d", "text-halo-width": 1.8 }
   });
 
-  map.addSource("buses", { type: "geojson", data: { type: "FeatureCollection", features: [] } });
-  map.addLayer({ id: "buses-glow", type: "circle", source: "buses", paint: { "circle-radius": 3.0, "circle-blur": 0.9, "circle-color": "#ffffff", "circle-opacity": 0.28 } });
-  map.addLayer({ id: "buses-core", type: "circle", source: "buses", paint: { "circle-radius": 1.2, "circle-color": "#ffffff", "circle-opacity": 0.9 } });
-
-  map.addSource("trains", { type: "geojson", data: { type: "FeatureCollection", features: [] } });
-  // 電車の光は足元だけなので、車体の絵に描き込んである（trains.js）。ここはフェリーと高速道路の車の光。
-  map.addLayer({ id: "trains-glow", type: "circle", source: "trains", filter: ["!", ["has", "icon"]], paint: { "circle-radius": 8.0, "circle-blur": 0.85, "circle-color": ["get", "color"], "circle-opacity": 0.4 } });
-  map.addLayer({ id: "trains-core", type: "circle", source: "trains", filter: ["!", ["has", "icon"]], paint: { "circle-radius": 3.2, "circle-color": ["get", "color"], "circle-stroke-color": "#ffffff", "circle-stroke-width": 0.7 } });
-
-  // 引いた画面では1両だけの小さな絵、寄ると2両の細かい絵に切り替える
-  const trainIcons = (id, source) => map.addLayer({
-    id, type: "symbol", source, filter: ["has", "icon"],
-    layout: {
-      "icon-image": ["step", ["zoom"], ["concat", ["get", "icon"], "-far"], TRAIN_DETAIL_ZOOM, ["get", "icon"]],
-      "icon-size": ["interpolate", ["linear"], ["zoom"],
-        5, 0.28, 9, 0.2, 10, 0.24, 11.5, 0.35, TRAIN_DETAIL_ZOOM - 0.01, 0.5, TRAIN_DETAIL_ZOOM, 0.42, 14, 0.55, 16, 1],
-      "icon-rotate": ["get", "rotate"], "icon-rotation-alignment": "viewport", "icon-pitch-alignment": "viewport",
-      "icon-allow-overlap": true, "icon-ignore-placement": true
-    }
-  });
-  trainIcons("train-icons", "trains");
-  map.addSource("shinkansen", { type: "geojson", data: { type: "FeatureCollection", features: [] } });
-  trainIcons("shinkansen-icons", "shinkansen");
-
-  map.addSource("planes", { type: "geojson", data: { type: "FeatureCollection", features: [] } });
-  map.addLayer({
-    id: "plane-icons", type: "symbol", source: "planes",
-    layout: { "icon-image": "plane-icon", "icon-size": 0.46, "icon-rotate": ["get", "bearing"], "icon-rotation-alignment": "map", "icon-allow-overlap": true, "icon-ignore-placement": true }
-  });
+  vehicleLayer = createVehicleLayer("vehicles", images, trainSpriteStyle);
+  map.addLayer(vehicleLayer);
 
   // 出典は開いた状態で見せ、8秒後に右下の (i) ボタンへたたむ（動画撮影の邪魔にならないように）
   setTimeout(() => {
@@ -853,47 +813,52 @@ function animate(now) {
     }
   }
 
-  if (layersReady && map.getLayer("terminal-pulse")) {
+  if (pulseLayer) {
     const pulse = (now % 2200) / 2200;
-    map.setPaintProperty("terminal-pulse", "circle-radius", 8 + pulse * 30);
-    map.setPaintProperty("terminal-pulse", "circle-opacity", (1 - pulse) * 0.25);
-    map.setPaintProperty("terminal-pulse", "circle-stroke-opacity", (1 - pulse) * 0.65);
+    const shown = map.getZoom() >= (currentRegion === "japan" ? 4.5 : 9.8);
+    pulseLayer.dots = !shown ? [] : TERMINALS.map(tm => ({
+      x: mercX(tm.lng), y: mercY(tm.lat), radius: 8 + pulse * 30, blur: 0,
+      color: "#38bdf8", opacity: (1 - pulse) * 0.25,
+      stroke: 1.2, strokeColor: "#7dd3fc", strokeOpacity: (1 - pulse) * 0.65
+    }));
   }
 
   let active = 0;
-  const normalFeatures = [], shinkansenFeatures = [], planeFeatures = [];
-  for (const train of trains) {
-    const mode = catToMode(train.line.cat);
-    if (!modeEnabled[mode] || !lineEnabled[train.line.id]) continue;
-    if (currentSec >= train.start && currentSec <= train.end) {
-      const state = getVehicleState(train, currentSec, false);
-      if (train.line.isShinkansen) {
-        shinkansenFeatures.push({ type: "Feature", properties: trainIconProps(train, state), geometry: { type: "Point", coordinates: state.coords } });
-      } else if (train.line.cat === "air") {
-        planeFeatures.push({ type: "Feature", properties: { bearing: state.bearing }, geometry: { type: "Point", coordinates: state.coords } });
-      } else {
-        normalFeatures.push({ type: "Feature", properties: isTrainLine(train.line) ? trainIconProps(train, state) : { color: train.line.color }, geometry: { type: "Point", coordinates: state.coords } });
-      }
+  const glows = [], cores = [], sprites = [];
+  const dot = (list, [lng, lat], color, radius, blur, opacity, stroke = 0) =>
+    list.push({ x: mercX(lng), y: mercY(lat), color, radius, blur, opacity, stroke, strokeColor: "#ffffff", strokeOpacity: 1 });
+
+  if (modeEnabled.bus) {
+    for (const bus of buses) {
+      if (currentSec < bus.start || currentSec > bus.end) continue;
+      const { coords } = getVehicleState(bus, currentSec, true);
+      dot(glows, coords, "#ffffff", 3, 0.9, 0.28);
+      dot(cores, coords, "#ffffff", 1.2, 0, 0.9);
       active++;
     }
   }
-
-  const busFeatures = [];
-  if (modeEnabled.bus) {
-    for (const bus of buses) {
-      if (currentSec >= bus.start && currentSec <= bus.end) {
-        const state = getVehicleState(bus, currentSec, true);
-        busFeatures.push({ type: "Feature", properties: {}, geometry: { type: "Point", coordinates: state.coords } });
-        active++;
-      }
+  const carGlows = [], carCores = [];
+  for (const train of trains) {
+    if (currentSec < train.start || currentSec > train.end) continue;
+    const line = train.line;
+    if (!modeEnabled[catToMode(line.cat)] || !lineEnabled[line.id]) continue;
+    const { coords, bearing } = getVehicleState(train, currentSec, false);
+    active++;
+    if (line.cat === "air") {
+      sprites.push({ x: mercX(coords[0]), y: mercY(coords[1]), bearing, icon: "plane-icon", flat: true, size: 0.46, level: 2 });
+    } else if (isTrainLine(line)) {
+      sprites.push({ x: mercX(coords[0]), y: mercY(coords[1]), bearing, icon: `train-${line.id}`, level: line.isShinkansen ? 1 : 0, memo: train });
+    } else {
+      // フェリーと高速道路の車
+      dot(carGlows, coords, line.color, 8, 0.85, 0.4);
+      dot(carCores, coords, line.color, 3.2, 0, 1, 0.7);
     }
   }
 
-  if (layersReady && map.getSource("trains")) {
-    map.getSource("trains").setData({ type: "FeatureCollection", features: normalFeatures });
-    map.getSource("shinkansen").setData({ type: "FeatureCollection", features: shinkansenFeatures });
-    map.getSource("planes").setData({ type: "FeatureCollection", features: planeFeatures });
-    map.getSource("buses").setData({ type: "FeatureCollection", features: busFeatures });
+  if (vehicleLayer) {
+    vehicleLayer.dots = [...glows, ...cores, ...carGlows, ...carCores];
+    vehicleLayer.sprites = sprites;
+    map.triggerRepaint();
   }
 
   const clk = formatClock(currentSec);
@@ -921,6 +886,9 @@ async function boot() {
     });
   });
 
+  // 2つのファイルを同時に取りに行き、待ち時間を減らす
+  const tracksRequest = fetch(`./data/tracks/${currentRegion}.json`);
+  tracksRequest.catch(() => {}); // 失敗は loadTracks で扱う
   const res = await fetch(`./data/${currentRegion}.json`);
   REGION = await res.json();
   LINE_DEFS = REGION.lines || [];
@@ -928,7 +896,7 @@ async function boot() {
   CAMERAS = REGION.cameras || {};
   tourOrder = Object.keys(CAMERAS);
   LINE_DEFS.forEach(l => lineEnabled[l.id] = true);
-  await loadTracks();
+  await loadTracks(tracksRequest);
   BUS_DEFS = buildBusDefs(REGION.airportBuses, REGION.busHubs);
 
   trains = generateSchedules();
