@@ -60,7 +60,7 @@ let lastTime = performance.now();
 let layersReady = false;
 let realRailLoaded = false;
 let map = null;
-const TRAIN_DETAIL_ZOOM = 11.6;
+const TRAIN_DETAIL_ZOOM = 13; // これ以上寄ると2両の細かい絵になる
 
 function catToMode(cat) {
   if (cat === "shinkansen") return "shinkansen";
@@ -749,7 +749,16 @@ function initLayers() {
   map.addLayer({ id: "buses-core", type: "circle", source: "buses", paint: { "circle-radius": 1.2, "circle-color": "#ffffff", "circle-opacity": 0.9 } });
 
   map.addSource("trains", { type: "geojson", data: { type: "FeatureCollection", features: [] } });
-  map.addLayer({ id: "trains-glow", type: "circle", source: "trains", paint: { "circle-radius": 8.0, "circle-blur": 0.85, "circle-color": ["get", "color"], "circle-opacity": 0.4 } });
+  // 車体の下に、路線の色のやわらかい光を敷く（色は車体より先に描くので、混んだ駅でも車体は隠れない）
+  const trainGlow = (id, source) => map.addLayer({
+    id, type: "circle", source,
+    paint: {
+      "circle-color": ["get", "color"], "circle-blur": 1,
+      "circle-radius": ["interpolate", ["linear"], ["zoom"], 5, 9, 9, 9, 11.5, 17, 14, 36, 16, 60],
+      "circle-opacity": ["interpolate", ["linear"], ["zoom"], 9, 0.4, 12, 0.48]
+    }
+  });
+  trainGlow("trains-glow", "trains");
   map.addLayer({ id: "trains-core", type: "circle", source: "trains", filter: ["!", ["has", "icon"]], paint: { "circle-radius": 3.2, "circle-color": ["get", "color"], "circle-stroke-color": "#ffffff", "circle-stroke-width": 0.7 } });
 
   // 引いた画面では1両だけの小さな絵、寄ると2両の細かい絵に切り替える
@@ -758,13 +767,14 @@ function initLayers() {
     layout: {
       "icon-image": ["step", ["zoom"], ["concat", ["get", "icon"], "-far"], TRAIN_DETAIL_ZOOM, ["get", "icon"]],
       "icon-size": ["interpolate", ["linear"], ["zoom"],
-        5, 0.36, 9, 0.26, 10, 0.34, TRAIN_DETAIL_ZOOM - 0.01, 0.6, TRAIN_DETAIL_ZOOM, 0.42, 14, 0.8, 16, 1.2],
+        5, 0.28, 9, 0.2, 10, 0.24, 11.5, 0.35, TRAIN_DETAIL_ZOOM - 0.01, 0.5, TRAIN_DETAIL_ZOOM, 0.42, 14, 0.55, 16, 1],
       "icon-rotate": ["get", "rotate"], "icon-rotation-alignment": "viewport", "icon-pitch-alignment": "viewport",
       "icon-allow-overlap": true, "icon-ignore-placement": true
     }
   });
   trainIcons("train-icons", "trains");
   map.addSource("shinkansen", { type: "geojson", data: { type: "FeatureCollection", features: [] } });
+  trainGlow("shinkansen-glow", "shinkansen");
   trainIcons("shinkansen-icons", "shinkansen");
 
   map.addSource("planes", { type: "geojson", data: { type: "FeatureCollection", features: [] } });
