@@ -5,7 +5,7 @@ const I18N = {
     routes: "Routes / Filter", allOn: "All ON", allOff: "All OFF",
     pause: "Pause", play: "Play", hide: "Hide (H)", show: "Show Menu (H)",
     tourOn: "Tour: ON", tourOff: "Tour: OFF",
-    hint: "Right-drag to tilt/rotate • Press H for clean video view",
+    hint: "Point at or tap a train to magnify it • Right-drag to tilt/rotate • Press H for clean video view",
     speed: "Speed (1 = real time, up to 3600)", speedCustom: "Custom",
     credits: "Data sources",
     source: { timetable: "Weekday timetable", count: "Real trains per day, times estimated", interval: "Estimated interval" },
@@ -20,7 +20,7 @@ const I18N = {
     routes: "路線フィルター", allOn: "すべてON", allOff: "すべてOFF",
     pause: "一時停止", play: "再生", hide: "非表示 (H)", show: "メニュー表示 (H)",
     tourOn: "ツアー: ON", tourOff: "ツアー: OFF",
-    hint: "右ドラッグで傾き・回転 • Hキーで動画モード",
+    hint: "電車を指すかタップすると拡大 • 右ドラッグで傾き・回転 • Hキーで動画モード",
     speed: "再生速度（1＝実際と同じ、最大3600）", speedCustom: "自由設定",
     credits: "データの出典",
     source: { timetable: "平日の時刻表どおり", count: "実際の本数・時刻は推定", interval: "間隔は推定" },
@@ -62,6 +62,7 @@ let realRailLoaded = false;
 let map = null;
 let pulseLayer = null; // 主要駅の波紋（vehicles.js）
 let vehicleLayer = null; // 乗り物を描くレイヤー（vehicles.js）
+let trainLens = null; // 電車の拡大メガネ（lens.js）
 const TRAIN_DETAIL_ZOOM = 13; // これ以上寄ると2両の細かい絵になる
 
 function catToMode(cat) {
@@ -468,6 +469,19 @@ function applyLang(newLang) {
   buildFilterUI();
   buildCameraButtons();
   updateTerminalLabels();
+  if (trainLens) trainLens.refresh();
+}
+
+// 路線の名前と、主な車両・ダイヤの出どころ
+function describeLine(line) {
+  const t = I18N[lang];
+  const livery = isTrainLine(line) ? trainLivery(currentRegion, line) : null;
+  return {
+    title: lang === "ja" ? line.nameJa : line.nameEn,
+    source: line.track ? t.source[line.track.source] : "",
+    vehicle: livery && livery.model ? t.vehicle(livery.model[lang === "ja" ? 0 : 1], livery.cars) : "",
+    livery
+  };
 }
 
 // ===== ホバー（マウスオン）用ツールチップ =====
@@ -496,6 +510,11 @@ function setupHoverTooltip() {
   document.body.appendChild(tooltip);
 
   function showRouteTooltip(e) {
+    // 拡大メガネが出ている間は、同じ内容が重なるので出さない
+    if (trainLens.isOpen()) {
+      tooltip.style.display = "none";
+      return;
+    }
     const hoverLayers = [];
     if (map.getLayer("real-shinkansen-core")) hoverLayers.push("real-shinkansen-core");
     if (map.getLayer("real-rail-core")) hoverLayers.push("real-rail-core");
@@ -528,10 +547,10 @@ function setupHoverTooltip() {
     } else if (layerId.startsWith("core-")) {
       const lineId = layerId.replace("core-", "");
       const def = LINE_DEFS.find(l => l.id === lineId);
-      if (def) label = lang === "ja" ? def.nameJa : def.nameEn;
-      if (def && def.track) label += ` — ${I18N[lang].source[def.track.source]}`;
-      const livery = def && isTrainLine(def) ? trainLivery(currentRegion, def) : null;
-      if (livery && livery.model) label += `\n${I18N[lang].vehicle(livery.model[lang === "ja" ? 0 : 1], livery.cars)}`;
+      if (def) {
+        const { title, source, vehicle } = describeLine(def);
+        label = title + (source && ` — ${source}`) + (vehicle && `\n${vehicle}`);
+      }
     }
 
     if (!label) {
@@ -549,8 +568,18 @@ function setupHoverTooltip() {
     map.getCanvas().style.cursor = "pointer";
   }
 
-  map.on("mousemove", showRouteTooltip);
+  trainLens = createTrainLens(map, line => {
+    const { title, source, vehicle, livery } = describeLine(line);
+    return { title, detail: [vehicle, source].filter(Boolean).join("\n"), livery };
+  }, () => { tooltip.style.display = "none"; });
+
+  const canHover = window.matchMedia("(hover: hover)").matches;
+  map.on("mousemove", (e) => {
+    if (canHover && !e.originalEvent.buttons) trainLens.hover(e.point);
+    showRouteTooltip(e);
+  });
   map.on("click", (e) => {
+    trainLens.tap(e.point, e.originalEvent.pointerType === "touch" || !canHover);
     showRouteTooltip(e);
     // 地図をタップしたら開いているサイドバーを自動収納（スマホで快適）
     const sidebar = document.getElementById("sidebar");
@@ -560,6 +589,7 @@ function setupHoverTooltip() {
     }
   });
   map.on("mouseout", () => {
+    trainLens.leave();
     tooltip.style.display = "none";
     map.getCanvas().style.cursor = "";
   });
@@ -795,6 +825,7 @@ function setupSpeedControls() {
 
 function animate(now) {
   const dt = (now - lastTime) / 1000;
+  const prevSec = currentSec;
   lastTime = now;
 
   if (isPlaying) {
@@ -847,7 +878,7 @@ function animate(now) {
     if (line.cat === "air") {
       sprites.push({ x: mercX(coords[0]), y: mercY(coords[1]), bearing, icon: "plane-icon", flat: true, size: 0.46, level: 2 });
     } else if (isTrainLine(line)) {
-      sprites.push({ x: mercX(coords[0]), y: mercY(coords[1]), bearing, icon: `train-${line.id}`, level: line.isShinkansen ? 1 : 0, memo: train });
+      sprites.push({ x: mercX(coords[0]), y: mercY(coords[1]), bearing, coords, icon: `train-${line.id}`, level: line.isShinkansen ? 1 : 0, memo: train });
     } else {
       // フェリーと高速道路の車
       dot(carGlows, coords, line.color, 8, 0.85, 0.4);
@@ -860,6 +891,7 @@ function animate(now) {
     vehicleLayer.sprites = sprites;
     map.triggerRepaint();
   }
+  if (trainLens) trainLens.update(sprites, now, dt, currentSec - prevSec);
 
   const clk = formatClock(currentSec);
   document.getElementById("clock").textContent = clk;
