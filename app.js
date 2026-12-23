@@ -6,6 +6,7 @@ const I18N = {
     pause: "Pause", play: "Play", hide: "Hide (H)", show: "Show Menu (H)",
     tourOn: "Tour: ON", tourOff: "Tour: OFF",
     hint: "Right-drag to tilt/rotate • Press H for clean video view",
+    speed: "Speed (1 = real time, up to 3600)", speedCustom: "Custom",
     credits: "Data sources",
     source: { timetable: "Weekday timetable", count: "Real trains per day, times estimated", interval: "Estimated interval" },
     cats: {
@@ -19,6 +20,7 @@ const I18N = {
     pause: "一時停止", play: "再生", hide: "非表示 (H)", show: "メニュー表示 (H)",
     tourOn: "ツアー: ON", tourOff: "ツアー: OFF",
     hint: "右ドラッグで傾き・回転 • Hキーで動画モード",
+    speed: "再生速度（1＝実際と同じ、最大3600）", speedCustom: "自由設定",
     credits: "データの出典",
     source: { timetable: "平日の時刻表どおり", count: "実際の本数・時刻は推定", interval: "間隔は推定" },
     cats: {
@@ -459,6 +461,8 @@ function applyLang(newLang) {
   document.getElementById("toggleBtn").textContent = isPlaying ? t.pause : t.play;
   document.getElementById("tourBtn").textContent = isTouring ? t.tourOn : t.tourOff;
   document.getElementById("hintText").textContent = t.hint;
+  document.getElementById("lblSpeed").textContent = t.speed;
+  document.getElementById("speedCustomOption").textContent = t.speedCustom;
   buildCredits();
   buildFilterUI();
   buildCameraButtons();
@@ -752,6 +756,55 @@ function initLayers() {
   updateVisibility();
 }
 
+// ===== 再生速度（1 = 実際と同じ速さ、3600 = 1秒で1時間） =====
+const SPEED_MIN = 1, SPEED_MAX = 3600;
+
+// 入力文字を速度に直す（全角数字も可）。数字でなければ null
+function parseSpeed(text) {
+  const s = text.normalize("NFKC").trim();
+  if (!/^(\d+\.?\d*|\.\d+)$/.test(s)) return null;
+  return Math.min(SPEED_MAX, Math.max(SPEED_MIN, Math.round(Number(s) * 10) / 10));
+}
+
+function setupSpeedControls() {
+  const select = document.getElementById("speedSelect");
+  const slider = document.getElementById("speedSlider");
+  const input = document.getElementById("speedInput");
+  const presets = [...select.options].map(o => o.value).filter(v => v !== "custom");
+
+  function setSpeed(value, from) {
+    speed = value;
+    select.value = presets.includes(String(value)) ? String(value) : "custom";
+    // つまみは低速側も細かく選べるよう対数目盛り
+    if (from !== slider) slider.value = 1000 * Math.log(value) / Math.log(SPEED_MAX);
+    if (from !== input) input.value = value;
+    // エリア切替は再読み込みになるので、タブを閉じるまで速度を覚えておく
+    try { sessionStorage.setItem("speed", value); } catch (e) { /* 保存できなくても動作に影響なし */ }
+  }
+
+  select.addEventListener("change", () => {
+    if (select.value === "custom") { input.focus(); input.select(); }
+    else setSpeed(Number(select.value), select);
+  });
+  slider.addEventListener("input", () => {
+    setSpeed(Math.round(Math.pow(SPEED_MAX, slider.value / 1000)), slider);
+  });
+  input.addEventListener("input", () => {
+    const value = parseSpeed(input.value);
+    if (value !== null) setSpeed(value, input);
+  });
+  input.addEventListener("change", () => setSpeed(speed));
+  input.addEventListener("blur", () => setSpeed(speed));
+  input.addEventListener("keydown", (e) => {
+    e.stopPropagation(); // 入力中の H で動画モードに切り替わらないように
+    if (e.key === "Enter" && !e.isComposing) input.blur();
+  });
+
+  let saved = null;
+  try { saved = parseSpeed(sessionStorage.getItem("speed") || ""); } catch (e) { /* 既定の速度を使う */ }
+  setSpeed(saved ?? speed);
+}
+
 function animate(now) {
   const dt = (now - lastTime) / 1000;
   lastTime = now;
@@ -907,7 +960,7 @@ async function boot() {
     e.target.textContent = isTouring ? I18N[lang].tourOn : I18N[lang].tourOff;
     e.target.classList.toggle("active", isTouring);
   });
-  document.getElementById("speedSelect").addEventListener("change", (e) => { speed = Number(e.target.value); });
+  setupSpeedControls();
   document.getElementById("timeSlider").addEventListener("input", (e) => { currentSec = Number(e.target.value); });
 
   applyLang("en");
