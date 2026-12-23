@@ -17,7 +17,7 @@ function rgbOf(hex) {
 
 // 画像を1枚の大きな画像（アトラス）に並べる。images は { 名前: ImageData }
 function packImages(images) {
-  const gap = 2, width = 2048, places = {};
+  const gap = 8, width = 2048, places = {};
   let x = gap, y = gap, rowH = 0;
   for (const [name, { width: w, height: h }] of Object.entries(images)) {
     if (x + w + gap > width) { x = gap; y += rowH + gap; rowH = 0; }
@@ -89,8 +89,11 @@ function createVehicleLayer(id, images = {}, spriteStyle = null) {
     gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, true);
     gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, canvas);
     gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, false);
+    // 小さく描いても模様がちらつかないよう、縮小版の画像も用意しておく（WebGL2 のみ）
+    const small = gl.texStorage2D ? gl.LINEAR_MIPMAP_LINEAR : gl.LINEAR;
+    if (gl.texStorage2D) gl.generateMipmap(gl.TEXTURE_2D);
     for (const [key, value] of [
-      [gl.TEXTURE_MIN_FILTER, gl.LINEAR], [gl.TEXTURE_MAG_FILTER, gl.LINEAR],
+      [gl.TEXTURE_MIN_FILTER, small], [gl.TEXTURE_MAG_FILTER, gl.LINEAR],
       [gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE], [gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE]
     ]) gl.texParameteri(gl.TEXTURE_2D, key, value);
   }
