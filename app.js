@@ -254,7 +254,7 @@ function generateSchedules() {
         else if (hour >= 23 || hour < 6) headway = Math.round(line.dayHeadway * 2.2);
         list.push({
           id: id++, line, dir, start: t,
-          end: Math.min(t + line.tripSec, lineEnd + 3600),
+          end: t + line.tripSec,
           startIdx: line.isLoop ? Math.floor((id * 7) % line.stations.length) : 0
         });
         t += headway;
