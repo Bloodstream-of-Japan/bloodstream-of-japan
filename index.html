@@ -82,8 +82,15 @@
           <option value="180" selected>180x</option>
           <option value="360">360x</option>
           <option value="720">720x</option>
+          <option id="speedCustomOption" value="custom">Custom</option>
         </select>
         <button id="hideHudBtn" class="action-btn">Hide (H)</button>
+      </div>
+      <label id="lblSpeed" class="speed-label" for="speedInput">Speed (1 = real time, up to 3600)</label>
+      <div class="speed-row">
+        <input id="speedSlider" type="range" min="0" max="1000" step="1" aria-labelledby="lblSpeed" />
+        <input id="speedInput" class="speed-input" type="text" inputmode="decimal" autocomplete="off" maxlength="7" />
+        <span>x</span>
       </div>
       <input id="timeSlider" type="range" min="14400" max="97200" step="60" value="15600" />
       <div class="stat-row">
