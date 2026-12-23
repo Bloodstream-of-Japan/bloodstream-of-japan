@@ -225,3 +225,10 @@ body.ui-hidden .show-hud-btn { display: block; }
   .sns-time { font-size: 18px; }
   .menu-fab { width: 42px; height: 42px; }
 }
+
+/* データの出典 */
+.data-credits { display: grid; gap: 4px; margin-top: 10px; font-size: 10px; line-height: 1.4; color: #94a3b8; }
+.data-credits a { color: #94a3b8; overflow-wrap: anywhere; }
+.maplibregl-ctrl-attrib.maplibregl-compact { background: rgba(8, 13, 24, 0.82); color: #94a3b8; }
+.maplibregl-ctrl-attrib.maplibregl-compact a { color: #cbd5e1; }
+.maplibregl-ctrl-attrib-button { filter: invert(1); opacity: 0.6; }
