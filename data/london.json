@@ -21,18 +21,9 @@
     { "id": "lgw",   "nameEn": "GATWICK (LGW)",             "nameJa": "ガトウィック空港",     "lat": 51.1537, "lng": -0.1821 },
     { "id": "lcy",   "nameEn": "LONDON CITY (LCY)",         "nameJa": "シティ空港",           "lat": 51.5048, "lng": 0.0495 }
   ],
-  "airportBuses": [
-    { "id": "lhr_vict", "stations": [{ "lat": 51.4700, "lng": -0.4543 }, { "lat": 51.4920, "lng": -0.2500 }, { "lat": 51.4952, "lng": -0.1439 }], "tripSec": 2700, "rushHeadway": 600, "dayHeadway": 900, "nightService": true },
-    { "id": "lgw_vict", "stations": [{ "lat": 51.1537, "lng": -0.1821 }, { "lat": 51.3760, "lng": -0.1000 }, { "lat": 51.4952, "lng": -0.1439 }], "tripSec": 3600, "rushHeadway": 900, "dayHeadway": 1200, "nightService": true },
-    { "id": "stn_liv",  "stations": [{ "lat": 51.8860, "lng": 0.2389 },  { "lat": 51.6900, "lng": 0.0500 },  { "lat": 51.5178, "lng": -0.0823 }], "tripSec": 3300, "rushHeadway": 900, "dayHeadway": 1200, "nightService": true }
-  ],
-  "busHubs": [
-    [51.5308, -0.1238], [51.5032, -0.1123], [51.4952, -0.1439], [51.5154, -0.1755],
-    [51.5178, -0.0823], [51.5050, -0.0865], [51.5152, -0.1419], [51.5101, -0.1342],
-    [51.5138, -0.0984], [51.5165, -0.1300], [51.5226, -0.1571], [51.4945, -0.1738],
-    [51.5015, -0.1930], [51.4920, -0.2230], [51.5054, -0.0235], [51.5416, -0.0033],
-    [51.5390, -0.1426], [51.4613, -0.1156], [51.4640, -0.1703], [51.4770, -0.0090],
-    [51.5260, -0.0780], [51.5140, -0.0710]
+  "busRuns": ["./data/buses/london.json"],
+  "busCredits": [
+    {"ja": "バス: Powered by TfL Open Data / Contains OS data © Crown copyright and database rights 2016 / Geomni UK Map data © and database rights 2019", "en": "Buses: Powered by TfL Open Data / Contains OS data © Crown copyright and database rights 2016 / Geomni UK Map data © and database rights 2019", "url": "https://tfl.gov.uk/corporate/terms-and-conditions/transport-data-service"}
   ],
   "lines": [
     { "id": "circle", "cat": "subway", "nameEn": "Circle Line (Loop)", "nameJa": "サークル線（環状）", "color": "#ffd300", "isLoop": true, "tripSec": 3000, "rushHeadway": 360, "dayHeadway": 480,

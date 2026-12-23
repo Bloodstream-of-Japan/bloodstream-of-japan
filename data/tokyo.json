@@ -24,6 +24,10 @@
     { "id": "nrt",       "nameEn": "NARITA",    "nameJa": "成田空港", "lat": 35.7720, "lng": 140.3929 }
   ],
   "busRuns": ["./data/buses/tokyo.json", "./data/buses/tokyo-more.json"],
+  "busCredits": [
+    {"ja": "都営バス: 東京都交通局・公共交通オープンデータ協議会 CC BY 4.0", "en": "Toei Bus: Tokyo Metropolitan Bureau of Transportation / ODPT, CC BY 4.0", "url": "https://ckan.odpt.org/dataset/b_bus_gtfs_jp-toei"},
+    {"ja": "国土数値情報（バスルート・バス停留所）（国土交通省）を加工して作成", "en": "Other buses: MLIT National Land Numerical Information (bus routes and stops), processed", "url": "https://nlftp.mlit.go.jp/ksj/gml/datalist/KsjTmplt-N07-2022.html"}
+  ],
   "lines": [
     { "id": "tokaido_shinkansen", "cat": "shinkansen", "nameEn": "Tokaido Shinkansen", "nameJa": "東海道新幹線", "color": "#0ea5e9", "isShinkansen": true, "tripSec": 1800, "rushHeadway": 240, "dayHeadway": 360,
       "stations": [{ "lat": 35.6812, "lng": 139.7671 }, { "lat": 35.6285, "lng": 139.7388 }, { "lat": 35.5070, "lng": 139.6170 }, { "lat": 35.2560, "lng": 139.1550 }] },

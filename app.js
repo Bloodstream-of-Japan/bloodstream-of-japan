@@ -168,9 +168,7 @@ async function loadBuses(url) {
   try {
     const res = await fetch(url);
     if (!res.ok) return null;
-    const data = await res.json();
-    TRACK_CREDITS.push(...(data.credits || []));
-    return data;
+    return await res.json();
   } catch (err) {
     console.warn("Bus data load skipped:", err);
     return null;
@@ -990,12 +988,11 @@ async function boot() {
   CAMERAS = REGION.cameras || {};
   tourOrder = Object.keys(CAMERAS);
   LINE_DEFS.forEach(l => lineEnabled[l.id] = true);
-  const [busesRequest, moreBuses] = (REGION.busRuns || []).map(loadBuses);
+  const busFiles = (REGION.busRuns || []).map(loadBuses);
   await loadTracks(tracksRequest);
-  if (busesRequest) {
-    busFleet = createBusFleet();
-    const timetable = await busesRequest;
-    if (timetable) Object.values(timetable.lines).forEach(raw => busFleet.addTimetable(unpackTrack(raw)));
+  if (busFiles.length) {
+    TRACK_CREDITS.push(...(REGION.busCredits || []));
+    busFleet = createBusFleet({ rightHand: currentRegion === "ny" });
   } else {
     BUS_DEFS = buildBusDefs(REGION.airportBuses, REGION.busHubs);
   }
@@ -1063,9 +1060,13 @@ async function boot() {
   applyLang("en");
   requestAnimationFrame(animate);
 
-  // 数の多いほかの会社のバスは、電車が動き出してから足す
-  const more = await moreBuses;
-  if (more) busFleet.addEstimated(more);
+  // バスは数が多いので、電車が動き出してから足す
+  for (const file of busFiles) {
+    const data = await file;
+    if (!data) continue;
+    if (data.routes) await busFleet.addEstimated(data);
+    else await busFleet.addTimetable(data);
+  }
 }
 
 boot();

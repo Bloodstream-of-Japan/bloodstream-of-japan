@@ -15,4 +15,5 @@ Each region JSON follows this structure:
 - `terminals`: Major hub stations for zoom-in pulse & labels
 - `lines`: Railway line definitions (`id`, `cat`, `color`, `stations`, etc.)
 - `busHubs`: Coordinates for generating the background bus network mesh
-- `busRuns`: Paths to `data/buses/*.json` files (first with a timetable, second with estimated frequencies); used instead of `airportBuses` and `busHubs`
+- `busRuns`: Paths to `data/buses/*.json` files (real timetables or estimated frequencies); used instead of `airportBuses` and `busHubs`
+- `busCredits`: Credits for those files, shown in the menu and the map corner

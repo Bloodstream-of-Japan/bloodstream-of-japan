@@ -11,7 +11,6 @@ from concurrent.futures import ProcessPoolExecutor
 
 from common import RAW, dist, simplify
 
-PREFS = ("11", "12", "13", "14")
 STOP_REACH = 45     # 停留所がこの距離(m)以内なら、その線の上にあるとみなす
 OFF_ROUTE = 4       # 系統の停留所がない線を通るときの割増
 SAME_AREA = 2500    # 同じ系統名でもこれ以上離れた停留所の集まりは別の路線とみなす(m)
@@ -27,10 +26,10 @@ def operators(label):
     return [o for o in label.split("・") if o]
 
 
-def read():
+def read(prefs):
     """会社ごとの {線の一覧} と {系統: 停留所の座標}"""
     lines, stops = collections.defaultdict(dict), collections.defaultdict(lambda: collections.defaultdict(set))
-    for p in PREFS:
+    for p in prefs:
         for f in load(f"N07-22_{p}"):
             c = [tuple(q[:2]) for q in f["geometry"]["coordinates"]]
             for op in operators(f["properties"]["N07_001"]):
@@ -162,9 +161,10 @@ def work(job):
     return out
 
 
-def build(want=None):
-    lines, stops = read()
-    jobs = [(op, lines[op], stops[op]) for op in sorted(stops, key=lambda o: -len(stops[o])) if op in lines and (want is None or op in want)]
+def build(prefs):
+    """prefs: 都道府県番号の一覧"""
+    lines, stops = read(prefs)
+    jobs = [(op, lines[op], stops[op]) for op in sorted(stops, key=lambda o: -len(stops[o])) if op in lines]
     # 大きい会社は系統を分けて、4つのCPUで並行して進める
     split = [(op, l, dict(sorted(r.items())[k:k + 60])) for op, l, r in jobs for k in range(0, len(r), 60)]
     with ProcessPoolExecutor() as e:
