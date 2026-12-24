@@ -400,6 +400,13 @@ function updateVisibility() {
   });
 }
 
+// この地域で実際に走る乗り物のボタンだけを出す（index.html では、読み込み中に見えないよう全部隠してある）
+function showModeChips() {
+  const modes = new Set(LINE_DEFS.map(line => catToMode(line.cat)));
+  if (busFleet || BUS_DEFS.length) modes.add("bus");
+  document.querySelectorAll(".mode-chip").forEach(btn => { btn.hidden = !modes.has(btn.dataset.mode); });
+}
+
 function buildFilterUI() {
   const list = document.getElementById("routeList");
   const t = I18N[lang];
@@ -1085,6 +1092,7 @@ async function boot() {
   } else {
     BUS_DEFS = buildBusDefs(REGION.airportBuses, REGION.busHubs);
   }
+  showModeChips();
 
   trains = generateSchedules();
   buses = generateBusSchedules();
