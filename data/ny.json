@@ -19,6 +19,8 @@
     { "id": "ewr",   "nameEn": "NEWARK (EWR)",  "nameJa": "ニューアーク空港",   "lat": 40.6895, "lng": -74.1745 },
     { "id": "lga",   "nameEn": "LAGUARDIA",     "nameJa": "ラガーディア空港",   "lat": 40.7769, "lng": -73.8740 }
   ],
+  "flights": "./data/flights/ny.json",
+  "ferries": "./data/ferries/ny.json",
   "busRuns": ["./data/buses/ny.json"],
   "busCredits": [
     {"ja": "バス: MTA のデータを当サイトから配信（MTA公認ではありません）", "en": "Buses: data obtained from the MTA, served from this site (not endorsed by the MTA)", "url": "https://www.mta.info/developers"}

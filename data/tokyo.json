@@ -23,6 +23,8 @@
     { "id": "hnd",       "nameEn": "HANEDA",    "nameJa": "羽田空港", "lat": 35.5494, "lng": 139.7798 },
     { "id": "nrt",       "nameEn": "NARITA",    "nameJa": "成田空港", "lat": 35.7720, "lng": 140.3929 }
   ],
+  "flights": "./data/flights/tokyo.json",
+  "ferries": "./data/ferries/tokyo.json",
   "busRuns": ["./data/buses/tokyo.json", "./data/buses/tokyo-more.json"],
   "busCredits": [
     {"ja": "都営バス: 東京都交通局・公共交通オープンデータ協議会 CC BY 4.0", "en": "Toei Bus: Tokyo Metropolitan Bureau of Transportation / ODPT, CC BY 4.0", "url": "https://ckan.odpt.org/dataset/b_bus_gtfs_jp-toei"},

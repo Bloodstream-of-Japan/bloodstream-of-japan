@@ -3,7 +3,7 @@
 // 航路の点線は地図の線として1回だけ登録し、毎コマ計算するのは航行中の船と、その後ろの航跡だけ。
 
 const FERRY_COLOR = "#2dd4bf";
-const FERRY_RAMP = 420;          // 港を出て速度に乗るまで、港の手前で落とし始めてから着くまでの秒数
+const FERRY_RAMP = 420;          // データに ramp がないときの、港を出て速度に乗るまで、港の手前で落とし始めてから着くまでの秒数
 const FERRY_WAKE_PX = 26;        // 大型フェリーの航跡の長さ（画面での長さ。寄っても引いても同じ）
 const FERRY_WAKE_STEPS = 7;
 const SHIP_SIZES = [[4, 0.17], [7, 0.24], [11, 0.4], [14, 0.6]]; // 船の絵の大きさ [ズーム, 倍]
@@ -68,9 +68,9 @@ function createFerries(data) {
     for (let i = 1; i < path.length; i++) cum.push(cum[i - 1] + trackDist(path[i - 1], path[i]));
     const route = {
       line: lines[raw.group], kind: raw.kind, operator: raw.operator, daily: raw.daily,
-      ports: raw.stops.map(([port]) => data.ports[port]),
+      ports: (raw.ports || raw.stops.map(([port]) => port)).map(port => data.ports[port]), // 画面の外まで続く航路では、本当の両端の港
       stops: raw.stops.map(([, at]) => cum[at]), // 道筋の始点から各港までの距離
-      shape: { path, cum }, minutes: raw.minutes
+      shape: { path, cum }, drawn: raw.draw !== false, minutes: raw.minutes, ramp: raw.ramp || FERRY_RAMP
     };
     // 便ごとの [向き, 出発(秒), 港ごとの着(秒), 港ごとの発(秒)]。前の日に出た便の出発は負の数になっている
     for (const [dir, start, arr, dep] of raw.sailings) {
@@ -102,7 +102,7 @@ function createFerries(data) {
         let i = 0;
         while (i < stops.length - 2 && arr[i + 1] <= t) i++;
         const from = stops[i], leg = stops[i + 1] - from;
-        const d = from + leg * runProgress(t - dep[i], arr[i + 1] - dep[i], FERRY_RAMP);
+        const d = from + leg * runProgress(t - dep[i], arr[i + 1] - dep[i], route.ramp);
         const ship = { route, dir, ...place(route.shape, d) };
         const a = place(route.shape, d - look * dir), b = place(route.shape, d + look * dir);
         ship.bearing = Math.atan2(b.x - a.x, a.y - b.y) * 180 / Math.PI;
@@ -121,11 +121,11 @@ function createFerries(data) {
 
 const ferryLines = ferries => ({
   type: "FeatureCollection",
-  features: ferries.routes.map((route, i) => ({
+  features: ferries.routes.flatMap((route, i) => route.drawn ? [{
     type: "Feature",
     properties: { route: i, line: route.line.id, busy: Math.min(1, Math.sqrt(route.daily / 30)) },
     geometry: { type: "LineString", coordinates: route.shape.path }
-  }))
+  }] : [])
 });
 
 // 船の航跡を描くレイヤー。船そのものは電車と同じ createVehicleLayer が描く
