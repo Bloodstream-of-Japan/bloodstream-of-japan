@@ -22,6 +22,7 @@
   "airportBuses": [],
   "busHubs": [],
   "flights": "./data/flights/japan.json",
+  "ferries": "./data/ferries/japan.json",
   "lines": [
     { "id": "tokaido_sanyo_shinkansen", "cat": "shinkansen", "nameEn": "Tokaido-Sanyo Shinkansen", "nameJa": "東海道・山陽新幹線", "color": "#0ea5e9", "isShinkansen": true, "tripSec": 18000, "rushHeadway": 600, "dayHeadway": 900,
       "stations": [{ "lat": 35.6812, "lng": 139.7671 }, { "lat": 35.5070, "lng": 139.6170 }, { "lat": 35.1709, "lng": 136.8815 }, { "lat": 34.9858, "lng": 135.7588 }, { "lat": 34.7335, "lng": 135.5003 }, { "lat": 34.6660, "lng": 133.9180 }, { "lat": 34.3977, "lng": 132.4753 }, { "lat": 33.5897, "lng": 130.4207 }] },
