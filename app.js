@@ -10,11 +10,11 @@ const I18N = {
     credits: "Data sources",
     terms: "About & terms of use",
     vehicle: (model, cars) => `Typical train: ${model}, ${cars} cars`,
-    flight: (daily, minutes) => `About ${daily} flight${daily === 1 ? "" : "s"} a day, ${minutes} min`,
+    flight: (daily, minutes) => (daily >= 0.95 ? `About ${Math.round(daily)} flight${daily < 1.5 ? "" : "s"} a day` : `About ${Math.max(1, Math.round(daily * 7))} flights a week`) + (minutes ? `, ${minutes} min` : ""),
     sailing: (daily, minutes) => `${daily >= 1 ? `${Math.round(daily)} sailing${daily < 1.5 ? "" : "s"} a day` : `${Math.max(1, Math.round(daily * 7))} sailings a week`}, ${minutes < 60 ? `${minutes} min` : `${Math.floor(minutes / 60)} h ${minutes % 60} min`}`,
     cats: {
       shinkansen: "Shinkansen", jr: "JR", private: "Private Rail",
-      subway: "Subway / AGT", air: "Domestic Flights", ferry: "Ferries / Sea", highway: "Highways"
+      subway: "Subway / AGT", air: "Flights", ferry: "Ferries / Sea", highway: "Highways"
     }
   },
   ja: {
@@ -27,11 +27,11 @@ const I18N = {
     credits: "データの出典",
     terms: "ご利用にあたって",
     vehicle: (model, cars) => `主な車両: ${model}・${cars}両`,
-    flight: (daily, minutes) => `1日およそ${daily}便・約${minutes}分`,
+    flight: (daily, minutes) => (daily >= 0.95 ? `1日およそ${Math.round(daily)}便` : `週およそ${Math.max(1, Math.round(daily * 7))}便`) + (minutes ? `・約${minutes}分` : ""),
     sailing: (daily, minutes) => `${daily >= 1 ? `1日${Math.round(daily)}便` : `週${Math.max(1, Math.round(daily * 7))}便`}・約${minutes < 60 ? `${minutes}分` : `${Math.floor(minutes / 60)}時間${minutes % 60 ? `${minutes % 60}分` : ""}`}`,
     cats: {
       shinkansen: "新幹線", jr: "JR", private: "大手私鉄",
-      subway: "地下鉄・新交通", air: "国内線フライト", ferry: "フェリー・航路", highway: "高速道路"
+      subway: "地下鉄・新交通", air: "飛行機", ferry: "フェリー・航路", highway: "高速道路"
     }
   }
 };
@@ -68,7 +68,7 @@ let pulseLayer = null; // 主要駅の波紋（vehicles.js）
 let vehicleLayer = null; // 乗り物を描くレイヤー（vehicles.js）
 let busFleet = null;  // 本物の道順で走るバス（buses.js）。なければ従来の仮のバス
 let busLayer = null;
-let flights = null;   // 国内線の飛行機（flights.js）
+let flights = null;   // 飛行機（flights.js）
 let flightLayer = null;
 let ferries = null;   // フェリーと旅客船（ferries.js）。なければ従来の点で動かす
 let ferryLayer = null;

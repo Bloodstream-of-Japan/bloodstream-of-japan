@@ -21,6 +21,8 @@
     { "id": "lgw",   "nameEn": "GATWICK (LGW)",             "nameJa": "ガトウィック空港",     "lat": 51.1537, "lng": -0.1821 },
     { "id": "lcy",   "nameEn": "LONDON CITY (LCY)",         "nameJa": "シティ空港",           "lat": 51.5048, "lng": 0.0495 }
   ],
+  "flights": "./data/flights/london.json",
+  "ferries": "./data/ferries/london.json",
   "busRuns": ["./data/buses/london.json"],
   "busCredits": [
     {"ja": "バス: Powered by TfL Open Data / Contains OS data © Crown copyright and database rights 2016 / Geomni UK Map data © and database rights 2019", "en": "Buses: Powered by TfL Open Data / Contains OS data © Crown copyright and database rights 2016 / Geomni UK Map data © and database rights 2019", "url": "https://tfl.gov.uk/corporate/terms-and-conditions/transport-data-service"}
