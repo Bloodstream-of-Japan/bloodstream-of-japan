@@ -83,9 +83,11 @@ function createTrainLens(map, describe, onOpen) {
     const sidebar = document.getElementById("sidebar");
     const covered = sidebar && !document.body.classList.contains("ui-hidden") && !sidebar.classList.contains("collapsed") && window.innerWidth > 768;
     const minX = (covered ? sidebar.offsetWidth : 0) + edge;
+    const dock = document.getElementById("quickDock"); // スマホの下のスライダーに重ねない（出ていないときは高さ0）
+    const bottom = window.innerHeight - (dock && dock.offsetHeight ? dock.offsetHeight + 10 : 0);
     const left = Math.max(minX, Math.min(window.innerWidth - w - edge, point.x - w / 2));
     let top = point.y - gap - h;
-    if (top < edge) top = Math.max(edge, Math.min(window.innerHeight - h - edge, point.y + gap));
+    if (top < edge) top = Math.max(edge, Math.min(bottom - h - edge, point.y + gap));
     // 上にも下にも入らない低い画面では、横に逃がす
     const covers = point.y > top - 10 && point.y < top + h + 10;
     const side = point.x + gap + w + edge < window.innerWidth ? point.x + gap : Math.max(minX, point.x - gap - w);

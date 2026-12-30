@@ -110,6 +110,20 @@
     </div>
   </aside>
 
+  <!-- スマホ用：メニューを開かずに使える速度と時間のスライダー（表示の条件は style.css） -->
+  <div id="quickDock" class="quick-dock">
+    <label class="quick-row">
+      <span id="lblQuickSpeed">Speed</span>
+      <input id="quickSpeed" type="range" min="0" max="1000" step="1" />
+      <output id="quickSpeedValue" for="quickSpeed">180x</output>
+    </label>
+    <label class="quick-row">
+      <span id="lblQuickTime">Time</span>
+      <input id="quickTime" type="range" min="14400" max="97200" step="60" value="15600" />
+      <output id="quickTimeValue" for="quickTime">04:20</output>
+    </label>
+  </div>
+
   <!-- 動画・常設ミニマル時計 -->
   <div id="snsOverlay" class="sns-overlay">
     <div id="snsBrand" class="sns-brand">Bloodstream of Japan</div>
