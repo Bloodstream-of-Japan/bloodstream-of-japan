@@ -6,7 +6,7 @@ const I18N = {
     pause: "Pause", play: "Play", hide: "Hide (H)", show: "Show Menu (H)",
     tourOn: "Tour: ON", tourOff: "Tour: OFF",
     hint: "Point at or tap a train to magnify it • Right-drag to tilt/rotate • Press H for clean video view",
-    speed: "Speed (1 = real time, up to 3600)", speedCustom: "Custom",
+    speed: "Speed (1 = real time, up to 3600)", speedCustom: "Custom", quickSpeed: "Speed", quickTime: "Time",
     credits: "Data sources",
     terms: "About & terms of use",
     vehicle: (model, cars) => `Typical train: ${model}, ${cars} cars`,
@@ -23,7 +23,7 @@ const I18N = {
     pause: "一時停止", play: "再生", hide: "非表示 (H)", show: "メニュー表示 (H)",
     tourOn: "ツアー: ON", tourOff: "ツアー: OFF",
     hint: "電車を指すかタップすると拡大 • 右ドラッグで傾き・回転 • Hキーで動画モード",
-    speed: "再生速度（1＝実際と同じ、最大3600）", speedCustom: "自由設定",
+    speed: "再生速度（1＝実際と同じ、最大3600）", speedCustom: "自由設定", quickSpeed: "速度", quickTime: "時間",
     credits: "データの出典",
     terms: "ご利用にあたって",
     vehicle: (model, cars) => `主な車両: ${model}・${cars}両`,
@@ -515,6 +515,8 @@ function applyLang(newLang) {
   document.getElementById("hintText").textContent = t.hint;
   document.getElementById("lblSpeed").textContent = t.speed;
   document.getElementById("speedCustomOption").textContent = t.speedCustom;
+  document.getElementById("lblQuickSpeed").textContent = t.quickSpeed;
+  document.getElementById("lblQuickTime").textContent = t.quickTime;
   buildCredits();
   const terms = document.getElementById("termsLink");
   terms.textContent = t.terms;
@@ -911,13 +913,17 @@ function setupSpeedControls() {
   const select = document.getElementById("speedSelect");
   const slider = document.getElementById("speedSlider");
   const input = document.getElementById("speedInput");
+  const quick = document.getElementById("quickSpeed"); // スマホの表の画面のスライダー
   const presets = [...select.options].map(o => o.value).filter(v => v !== "custom");
 
   function setSpeed(value, from) {
     speed = value;
     select.value = presets.includes(String(value)) ? String(value) : "custom";
     // つまみは低速側も細かく選べるよう対数目盛り
-    if (from !== slider) slider.value = 1000 * Math.log(value) / Math.log(SPEED_MAX);
+    [slider, quick].forEach(el => {
+      if (from !== el) el.value = 1000 * Math.log(value) / Math.log(SPEED_MAX);
+    });
+    document.getElementById("quickSpeedValue").textContent = `${value}x`;
     if (from !== input) input.value = value;
     // エリア切替は再読み込みになるので、タブを閉じるまで速度を覚えておく
     try { sessionStorage.setItem("speed", value); } catch (e) { /* 保存できなくても動作に影響なし */ }
@@ -927,9 +933,9 @@ function setupSpeedControls() {
     if (select.value === "custom") { input.focus(); input.select(); }
     else setSpeed(Number(select.value), select);
   });
-  slider.addEventListener("input", () => {
-    setSpeed(Math.round(Math.pow(SPEED_MAX, slider.value / 1000)), slider);
-  });
+  [slider, quick].forEach(el => el.addEventListener("input", () => {
+    setSpeed(Math.round(Math.pow(SPEED_MAX, el.value / 1000)), el);
+  }));
   input.addEventListener("input", () => {
     const value = parseSpeed(input.value);
     if (value !== null) setSpeed(value, input);
@@ -946,6 +952,12 @@ function setupSpeedControls() {
   setSpeed(saved ?? speed);
 }
 
+// メニューの中と、スマホの表の画面の2本をそろえる
+function syncTimeSliders() {
+  document.getElementById("timeSlider").value = currentSec;
+  document.getElementById("quickTime").value = currentSec;
+}
+
 function animate(now) {
   const dt = (now - lastTime) / 1000;
   const prevSec = currentSec;
@@ -954,7 +966,7 @@ function animate(now) {
   if (isPlaying) {
     currentSec += dt * speed;
     if (currentSec > 97200) currentSec = 14400;
-    document.getElementById("timeSlider").value = currentSec;
+    syncTimeSliders();
   }
 
   if (isTouring && tourOrder.length > 0) {
@@ -1037,6 +1049,7 @@ function animate(now) {
   const clk = formatClock(currentSec);
   document.getElementById("clock").textContent = clk;
   document.getElementById("snsTime").textContent = clk;
+  document.getElementById("quickTimeValue").textContent = clk.slice(0, 5);
   document.getElementById("activeCount").textContent = active;
 
   requestAnimationFrame(animate);
@@ -1152,7 +1165,10 @@ async function boot() {
     e.target.classList.toggle("active", isTouring);
   });
   setupSpeedControls();
-  document.getElementById("timeSlider").addEventListener("input", (e) => { currentSec = Number(e.target.value); });
+  ["timeSlider", "quickTime"].forEach(id => document.getElementById(id).addEventListener("input", (e) => {
+    currentSec = Number(e.target.value);
+    syncTimeSliders();
+  }));
 
   applyLang("en");
   requestAnimationFrame(animate);
